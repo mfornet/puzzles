@@ -1,7 +1,9 @@
 module
-import Mathlib.Data.Fintype.Defs
-import Mathlib.Data.Fintype.Card
-import Mathlib.Basic.Unique
+public import Mathlib.Data.Fintype.Defs
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Basic.Unique
+
+@[expose] public section
 
 structure Puzzle where
   Domain : Type
