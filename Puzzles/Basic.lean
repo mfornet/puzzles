@@ -49,11 +49,6 @@ instance [Board B P] : HasSubset B where
 instance [Board B P] : HasSSubset B where
   SSubset b₀ b₁ := b₀ ⊆ b₁ ∧ ¬ b₁ ⊆ b₀
 
-structure Strategy (B : Type) (P : Puzzle) [Board B P] where
-  unassigned : B → Option P.Domain
-  unassigned_find_some : ∀ b, (unassigned b).isNone ↔ is_complete b
-  unassigned_spec : ∀ b k, unassigned b = some k → (get? b k).isNone
-
 def IsSolution (b : B) [Board B P] : Prop :=
   ∃ s : P.Domain → P.Image, P.is_valid s ∧ ∀ k, get? b k = some (s k)
 
@@ -153,6 +148,104 @@ theorem unassignedCount_update_lt [Board B P] (b : B) (k : P.Domain) (h : (get? 
     · rwa [get?_update_ne _ _ _ _ _ hkk] at hk'
   exact (Finset.ssubset_iff_of_subset hsub).mpr ⟨k, by simpa using h, by simp [get?_update_self]⟩
 
+theorem unassignedCount_le_of_subset [Board B P] {b b' : B} (h : b ⊆ b') :
+    unassignedCount b' ≤ unassignedCount b := by
+  apply Finset.card_le_card
+  intro k hk
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Option.isNone_iff_eq_none] at hk ⊢
+  cases hb : get? b k with
+  | none => rfl
+  | some v => simp [le_of_subset h k v hb] at hk
+
+theorem subset_trans [Board B P] {a b c : B} (h₁ : a ⊆ b) (h₂ : b ⊆ c) : a ⊆ c :=
+  subset_of_le fun k v h => le_of_subset h₂ k v (le_of_subset h₁ k v h)
+
+/-- The total assignment `f` agrees with every key assigned in `b`. -/
+def Extends [Board B P] (b : B) (f : P.Domain → P.Image) : Prop :=
+  ∀ k v, get? b k = some v → f k = v
+
+/-- Bridge between boards and total assignments: for a board `s` that represents `f`,
+being above `b` is the same as `f` extending `b`. -/
+theorem subset_iff_extends [Board B P] {b s : B} {f : P.Domain → P.Image}
+    (hs : ∀ k, get? s k = some (f k)) : b ⊆ s ↔ Extends b f := by
+  rw [subset_iff]
+  simp [Le, Extends, hs]
+
+/-- The result of refining a partial board `b` without changing its set of solutions. -/
+inductive Refined [Board B P] (b : B) : Type
+  /-- `b'` extends `b`, and every valid assignment extending `b` also extends `b'`. -/
+  | board (b' : B) (sub : b ⊆ b')
+      (complete : ∀ f, P.is_valid f → Extends b f → Extends b' f)
+  /-- No valid assignment extends `b`. -/
+  | dead (h : ∀ f, P.is_valid f → ¬ Extends b f)
+
+namespace Refined
+
+variable [Board B P]
+
+/-- Leave the board unchanged. -/
+def rfl (b : B) : Refined b := .board b (subset_of_le fun _ _ h => h) (fun _ _ h => h)
+
+/-- Refine `b` to `b'`, then continue with a refinement of `b'`. -/
+def after {b b' : B} (sub : b ⊆ b') (complete : ∀ f, P.is_valid f → Extends b f → Extends b' f) :
+    Refined b' → Refined b
+  | .board b'' sub' complete' =>
+    .board b'' (subset_trans sub sub') fun f hf he => complete' f hf (complete f hf he)
+  | .dead h => .dead fun f hf he => h f hf (complete f hf he)
+
+/-- Chain two refinements. -/
+def bind {b : B} (r : Refined b) (g : (b' : B) → Refined b') : Refined b :=
+  match r with
+  | .board b' sub complete => after sub complete (g b')
+  | .dead h => .dead h
+
+/-- If every valid assignment extending `b` maps `k` to `v`, we may fill in `k := v`. -/
+def forced (b : B) (k : P.Domain) (hn : (get? b k).isNone) (v : P.Image)
+    (h : ∀ f, P.is_valid f → Extends b f → f k = v) : Refined b :=
+  .board (update b k hn v) (subset_of_le (le_update b k hn v)) fun f hf he k' w hw => by
+    by_cases hkk : k = k'
+    · subst hkk
+      rw [get?_update_self] at hw
+      cases hw
+      exact h f hf he
+    · rw [get?_update_ne _ _ _ _ _ hkk] at hw
+      exact he k' w hw
+
+/-- Apply `step` repeatedly until it stops filling in new keys (or reports a dead end). -/
+def iterate (step : (b : B) → Refined b) (b : B) : Refined b :=
+  match step b with
+  | .dead h => .dead h
+  | .board b' sub complete =>
+    if unassignedCount b' < unassignedCount b then after sub complete (iterate step b')
+    else .board b' sub complete
+termination_by unassignedCount b
+
+/-- Same solutions before and after a refinement. -/
+theorem subSolutions_iff {b b' : B} (sub : b ⊆ b')
+    (complete : ∀ f, P.is_valid f → Extends b f → Extends b' f) (s : B) :
+    (IsSolution s ∧ b' ⊆ s) ↔ (IsSolution s ∧ b ⊆ s) := by
+  constructor
+  · rintro ⟨hs, h⟩
+    exact ⟨hs, subset_trans sub h⟩
+  · rintro ⟨⟨f, hf, hfs⟩, h⟩
+    exact ⟨⟨f, hf, hfs⟩,
+      (subset_iff_extends hfs).mpr (complete f hf ((subset_iff_extends hfs).mp h))⟩
+
+/-- A dead board has no solutions above it. -/
+theorem isEmpty_of_dead {b : B} (h : ∀ f, P.is_valid f → ¬ Extends b f) :
+    IsEmpty (SubSolutions b) :=
+  ⟨fun ⟨_, ⟨f, hf, hfs⟩, hsub⟩ => h f hf ((subset_iff_extends hfs).mp hsub)⟩
+
+end Refined
+
+structure Strategy (B : Type) (P : Puzzle) [Board B P] where
+  unassigned : B → Option P.Domain
+  unassigned_find_some : ∀ b, (unassigned b).isNone ↔ is_complete b
+  unassigned_spec : ∀ b k, unassigned b = some k → (get? b k).isNone
+  /-- Heuristic run at every search node before branching. It may iterate internally
+  (see `Refined.iterate`); `search` calls it once per node. -/
+  refine : (b : B) → Refined b := Refined.rfl
+
 end Board
 
 inductive Outcome (α : Type)
@@ -250,46 +343,51 @@ namespace Board
 
 variable {B : Type} {P : Puzzle}
 
-/-- Naive brute force: pick an unassigned key with the strategy, try every value for it,
-and aggregate the outcomes. -/
+/-- Brute force with a heuristic: refine the board with the strategy, then pick an
+unassigned key, try every value for it, and aggregate the outcomes. -/
 def search [Board B P] (st : Strategy B P) (b : B) : Outcome (SubSolutions b) :=
-  match hk : st.unassigned b with
-  | none =>
-    have hc : is_complete b := (st.unassigned_find_some b).mp (by simp [hk])
-    if hv : P.is_valid (total b hc) then
-      .solution ⟨⟨⟨b, ⟨total b hc, hv, fun k => by simp [total]⟩, subset_of_le fun _ _ h => h⟩⟩,
-        fun ⟨x, _, hx⟩ => Subtype.ext (eq_of_complete_le hc (le_of_subset hx))⟩
-    else
-      .no_solution ⟨fun ⟨x, ⟨f, hf, hx⟩, hbx⟩ => hv (by
-        obtain rfl := eq_of_complete_le hc (le_of_subset hbx)
-        have : total x hc = f := funext fun k => by simp [total, hx k]
-        rwa [this])⟩
-  | some k =>
-    have hn : (get? b k).isNone := st.unassigned_spec b k hk
-    Outcome.ofIff
-      (p := fun s => ∃ v ∈ Finset.univ, IsSolution s ∧ update b k hn v ⊆ s)
-      (fun s => by
-        constructor
-        · rintro ⟨v, -, hs, hsub⟩
-          exact ⟨hs, subset_of_le fun k' w h => le_of_subset hsub k' w (le_update b k hn v k' w h)⟩
-        · rintro ⟨⟨f, hf, hfs⟩, hsub⟩
-          refine ⟨f k, Finset.mem_univ _, ⟨f, hf, hfs⟩, subset_of_le fun k' w h => ?_⟩
-          by_cases hkk : k = k'
-          · subst hkk
-            rw [get?_update_self] at h
-            cases h
-            exact hfs k
-          · rw [get?_update_ne _ _ _ _ _ hkk] at h
-            exact le_of_subset hsub _ _ h)
-      (Outcome.collectFinset
-        (p := fun v s => IsSolution s ∧ update b k hn v ⊆ s)
-        (fun v w s h₁ h₂ => Option.some.inj <|
-          (le_of_subset h₁.2 k v (get?_update_self ..)).symm.trans
-            (le_of_subset h₂.2 k w (get?_update_self ..)))
-        (fun v => search st (update b k hn v))
-        Finset.univ)
+  match st.refine b with
+  | .dead h => .no_solution (Refined.isEmpty_of_dead h)
+  | .board b' hsub hcomp =>
+    Outcome.ofIff (Refined.subSolutions_iff hsub hcomp) <|
+      match hk : st.unassigned b' with
+      | none =>
+        have hc : is_complete b' := (st.unassigned_find_some b').mp (by simp [hk])
+        if hv : P.is_valid (total b' hc) then
+          .solution ⟨⟨⟨b', ⟨total b' hc, hv, fun k => by simp [total]⟩, subset_of_le fun _ _ h => h⟩⟩,
+            fun ⟨x, _, hx⟩ => Subtype.ext (eq_of_complete_le hc (le_of_subset hx))⟩
+        else
+          .no_solution ⟨fun ⟨x, ⟨f, hf, hx⟩, hbx⟩ => hv (by
+            obtain rfl := eq_of_complete_le hc (le_of_subset hbx)
+            have : total x hc = f := funext fun k => by simp [total, hx k]
+            rwa [this])⟩
+      | some k =>
+        have hn : (get? b' k).isNone := st.unassigned_spec b' k hk
+        Outcome.ofIff
+          (p := fun s => ∃ v ∈ Finset.univ, IsSolution s ∧ update b' k hn v ⊆ s)
+          (fun s => by
+            constructor
+            · rintro ⟨v, -, hs, hsub⟩
+              exact ⟨hs, subset_of_le fun k' w h => le_of_subset hsub k' w (le_update b' k hn v k' w h)⟩
+            · rintro ⟨⟨f, hf, hfs⟩, hsub⟩
+              refine ⟨f k, Finset.mem_univ _, ⟨f, hf, hfs⟩, subset_of_le fun k' w h => ?_⟩
+              by_cases hkk : k = k'
+              · subst hkk
+                rw [get?_update_self] at h
+                cases h
+                exact hfs k
+              · rw [get?_update_ne _ _ _ _ _ hkk] at h
+                exact le_of_subset hsub _ _ h)
+          (Outcome.collectFinset
+            (p := fun v s => IsSolution s ∧ update b' k hn v ⊆ s)
+            (fun v w s h₁ h₂ => Option.some.inj <|
+              (le_of_subset h₁.2 k v (get?_update_self ..)).symm.trans
+                (le_of_subset h₂.2 k w (get?_update_self ..)))
+            (fun v => search st (update b' k hn v))
+            Finset.univ)
 termination_by unassignedCount b
-decreasing_by exact unassignedCount_update_lt b k hn v
+decreasing_by
+  exact lt_of_lt_of_le (unassignedCount_update_lt b' k hn v) (unassignedCount_le_of_subset hsub)
 
 end Board
 

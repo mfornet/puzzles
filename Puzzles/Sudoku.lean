@@ -57,6 +57,17 @@ def allCells : List Cell :=
 
 theorem mem_allCells (k : Cell) : k ∈ allCells := by simp [allCells]
 
+/-- Copy the clues of the cells in `l` into the board: every empty cell with a clue gets
+its clue, everything else is left untouched. -/
+def fillClues (c : Clues) : (l : List Cell) → (b : Grid c) → Board.Refined b
+  | [], b => .rfl b
+  | k :: l, b =>
+    match hc : c k, hb : b.cells k with
+    | some v, none =>
+      (Board.Refined.forced b k (by simp [Board.get?, hb]) v
+        fun _ (hf : Valid c _) _ => hf.1 k v hc).bind (fillClues c l)
+    | _, _ => fillClues c l b
+
 /-- Fill cells in row-major order: pick the first empty one. -/
 def strategy (c : Clues) : Board.Strategy (Grid c) (puzzle c) where
   unassigned b := allCells.find? fun k => (b.cells k).isNone
@@ -70,6 +81,7 @@ def strategy (c : Clues) : Board.Strategy (Grid c) (puzzle c) where
       have := h k
       cases hk : b.cells k <;> simp_all [Board.get?]
   unassigned_spec b k h := by simpa [Board.get?] using List.find?_some h
+  refine := fillClues c allCells
 
 /-- Parse a grid from 81 characters: `1`-`9` are clues, anything else (`.`, `0`) is empty. -/
 def Clues.ofString (s : String) : Clues := fun (r, col) =>
