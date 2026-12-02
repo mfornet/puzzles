@@ -1,0 +1,15 @@
+name = "puzzles"
+version = "0.1.0"
+defaultTargets = ["puzzles"]
+
+[[lean_lib]]
+name = "«Puzzles»"
+
+[[lean_exe]]
+name = "puzzles"
+root = "Main"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
