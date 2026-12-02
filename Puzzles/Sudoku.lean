@@ -95,14 +95,33 @@ def render (s : Cell → Digit) : String :=
   "\n".intercalate <| (List.finRange 9).map fun r =>
     String.ofList <| (List.finRange 9).map fun col => Char.ofNat ('1'.toNat + (s (r, col)).val)
 
-/-- Solve the sudoku with the given clues by brute force and describe the result. -/
-def solveString (s : String) : String :=
-  let c := Clues.ofString s
-  match solve (strategy c) with
+/-- Describe an outcome for the sudoku with clues `c`. -/
+def describe {c : Clues} {b : Grid c} : Outcome (Board.SubSolutions b) → String
   | .solution u => "unique solution:\n" ++ render (Board.total u.default.1 (by
-      obtain ⟨_, ⟨f, _, hf⟩⟩ := u.default
+      obtain ⟨_, ⟨f, _, hf⟩, _⟩ := u.default
       exact fun k => by simp [hf k]))
   | .no_solution _ => "no solution"
   | .multiple _ => "multiple solutions"
+
+/-- Render a partial grid as 9 lines, with `.` for empty cells. -/
+def renderPartial {c : Clues} (b : Grid c) : String :=
+  "\n".intercalate <| (List.finRange 9).map fun r =>
+    String.ofList <| (List.finRange 9).map fun col =>
+      match b.cells (r, col) with
+      | some d => Char.ofNat ('1'.toNat + d.val)
+      | none => '.'
+
+/-- Solve the sudoku with the given clues by brute force and describe the result. -/
+def solveString (s : String) : String :=
+  let c := Clues.ofString s
+  describe (Board.search (strategy c) Board.empty)
+
+/-- Run only the heuristic on the empty board: print the outcome if it is already
+determined, otherwise the refined board (which has the same solutions). -/
+def refineString (s : String) : String :=
+  let c := Clues.ofString s
+  match Board.refineStep (strategy c) Board.empty with
+  | .outcome o => describe o
+  | .board b' _ _ => "refined board:\n" ++ renderPartial b'
 
 end Sudoku

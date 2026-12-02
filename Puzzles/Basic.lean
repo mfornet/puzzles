@@ -343,6 +343,34 @@ namespace Board
 
 variable {B : Type} {P : Puzzle}
 
+/-- A complete board is its own only candidate: it is a solution iff it is valid. -/
+def outcomeOfComplete [Board B P] (b : B) (hc : is_complete b) : Outcome (SubSolutions b) :=
+  if hv : P.is_valid (total b hc) then
+    .solution ⟨⟨⟨b, ⟨total b hc, hv, fun k => by simp [total]⟩, subset_of_le fun _ _ h => h⟩⟩,
+      fun ⟨x, _, hx⟩ => Subtype.ext (eq_of_complete_le hc (le_of_subset hx))⟩
+  else
+    .no_solution ⟨fun ⟨x, ⟨f, hf, hx⟩, hbx⟩ => hv (by
+      obtain rfl := eq_of_complete_le hc (le_of_subset hbx)
+      have : total x hc = f := funext fun k => by simp [total, hx k]
+      rwa [this])⟩
+
+/-- Result of running the heuristic once: either the answer is already known, or a
+(not necessarily strictly) larger board with exactly the same solutions. -/
+inductive StepResult [Board B P] (b : B) : Type
+  | outcome : Outcome (SubSolutions b) → StepResult b
+  | board (b' : B) (sub : b ⊆ b') (same : ∀ s, (IsSolution s ∧ b' ⊆ s) ↔ (IsSolution s ∧ b ⊆ s))
+
+/-- Run the strategy's heuristic on `b` without branching. -/
+def refineStep [Board B P] (st : Strategy B P) (b : B) : StepResult b :=
+  match st.refine b with
+  | .dead h => .outcome (.no_solution (Refined.isEmpty_of_dead h))
+  | .board b' hsub hcomp =>
+    have same := Refined.subSolutions_iff hsub hcomp
+    match hk : st.unassigned b' with
+    | none =>
+      .outcome (Outcome.ofIff same (outcomeOfComplete b' ((st.unassigned_find_some b').mp (by simp [hk]))))
+    | some _ => .board b' hsub same
+
 /-- Brute force with a heuristic: refine the board with the strategy, then pick an
 unassigned key, try every value for it, and aggregate the outcomes. -/
 def search [Board B P] (st : Strategy B P) (b : B) : Outcome (SubSolutions b) :=
@@ -351,16 +379,7 @@ def search [Board B P] (st : Strategy B P) (b : B) : Outcome (SubSolutions b) :=
   | .board b' hsub hcomp =>
     Outcome.ofIff (Refined.subSolutions_iff hsub hcomp) <|
       match hk : st.unassigned b' with
-      | none =>
-        have hc : is_complete b' := (st.unassigned_find_some b').mp (by simp [hk])
-        if hv : P.is_valid (total b' hc) then
-          .solution ⟨⟨⟨b', ⟨total b' hc, hv, fun k => by simp [total]⟩, subset_of_le fun _ _ h => h⟩⟩,
-            fun ⟨x, _, hx⟩ => Subtype.ext (eq_of_complete_le hc (le_of_subset hx))⟩
-        else
-          .no_solution ⟨fun ⟨x, ⟨f, hf, hx⟩, hbx⟩ => hv (by
-            obtain rfl := eq_of_complete_le hc (le_of_subset hbx)
-            have : total x hc = f := funext fun k => by simp [total, hx k]
-            rwa [this])⟩
+      | none => outcomeOfComplete b' ((st.unassigned_find_some b').mp (by simp [hk]))
       | some k =>
         have hn : (get? b' k).isNone := st.unassigned_spec b' k hk
         Outcome.ofIff
