@@ -34,6 +34,7 @@ abbrev puzzle (c : Clues) : Puzzle where
   Image := Digit
   domain_finite := inferInstance
   image_finite := inferInstance
+  image_decEq := inferInstance
   Instance := Clues
   inst := c
   is_valid := Valid c

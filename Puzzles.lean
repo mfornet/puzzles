@@ -3,4 +3,9 @@
 import «Puzzles».Basic
 import «Puzzles».Challenge
 import «Puzzles».Check
+import «Puzzles».EncodeAttr
+import «Puzzles».Embedding
+import «Puzzles».ExactCover
+import «Puzzles».OneHot
 import «Puzzles».Sudoku
+import «Puzzles».SudokuExactCover

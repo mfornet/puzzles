@@ -10,6 +10,7 @@ structure Puzzle where
   Image : Type
   domain_finite : Fintype Domain
   image_finite : Fintype Image
+  image_decEq : DecidableEq Image
   Instance : Type
   inst : Instance
   is_valid : (Domain → Image) → Prop
@@ -17,6 +18,7 @@ structure Puzzle where
 
 instance (P : Puzzle) : Fintype P.Domain := P.domain_finite
 instance (P : Puzzle) : Fintype P.Image := P.image_finite
+instance (P : Puzzle) : DecidableEq P.Image := P.image_decEq
 instance (P : Puzzle) : DecidablePred P.is_valid := P.is_valid_decidable
 
 class Board (B : Type) (p : outParam Puzzle) where
