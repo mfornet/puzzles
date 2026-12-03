@@ -1,9 +1,12 @@
 name = "puzzles"
 version = "0.1.0"
-defaultTargets = ["puzzles"]
+defaultTargets = ["puzzles", "Challenges"]
 
 [[lean_lib]]
 name = "«Puzzles»"
+
+[[lean_lib]]
+name = "Challenges"
 
 [[lean_exe]]
 name = "puzzles"

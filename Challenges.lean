@@ -1,0 +1,4 @@
+-- Root of the `Challenges` library: the statements players solve. No answers here.
+import Challenges.Sudoku.S001
+import Challenges.Sudoku.S002
+import Challenges.Sudoku.S003

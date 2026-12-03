@@ -1,5 +1,6 @@
 module
 public import Puzzles.Basic
+public import Puzzles.Challenge
 public import Mathlib.Data.Fintype.Prod
 
 @[expose] public section
@@ -123,5 +124,26 @@ def refineString (s : String) : String :=
   match Board.refineStep (strategy c) Board.empty with
   | .outcome o => describe o
   | .board b' _ _ => "refined board:\n" ++ renderPartial b'
+
+/-! ### Writing answers to challenges -/
+
+/-- A full grid from 81 characters `1`-`9` in row-major order, for writing answers.
+Any other character reads as `1`. Listed as a literal builder in `#check_answer`. -/
+def grid (s : String) : Cell → Digit := fun k => (Clues.ofString s k).getD 0
+
+instance (c : Clues) : Render (puzzle c) := ⟨render⟩
+
+/-- When every cell has a clue, the grid of clues is the only candidate: it is the unique
+solution as soon as no two peers clash. Both hypotheses close with `decide +kernel`. -/
+theorem solvedBy_of_complete {c : Clues} {s : Cell → Digit}
+    (hc : ∀ k, c k = some (s k)) (hp : ∀ a b, Peers a b → s a ≠ s b) :
+    (puzzle c).SolvedBy s :=
+  ⟨⟨fun k v h => by rw [hc k] at h; exact Option.some.inj h, hp⟩,
+    fun _ hg => funext fun k => hg.1 k _ (hc k)⟩
+
+/-- Two peers with the same clue: no solution. -/
+theorem no_solution_of_clash {c : Clues} {a b : Cell} (hp : Peers a b) {v : Digit}
+    (ha : c a = some v) (hb : c b = some v) : ∀ f, ¬ (puzzle c).is_valid f :=
+  fun _ hf => hf.2 a b hp ((hf.1 a v ha).trans (hf.1 b v hb).symm)
 
 end Sudoku
