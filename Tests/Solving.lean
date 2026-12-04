@@ -171,3 +171,18 @@ no solution
 #check_answer answer : Challenge using Sudoku.grid
 
 end Tests.Solving.S002
+
+namespace Tests.Solving.S005
+open Challenges.Sudoku.S005
+
+/-
+-- Not solved yet: write the answer here, then uncomment.
+
+def answer : Challenge := by
+  sudoku_start
+  sudoku_finish
+
+#check_answer answer : Challenge using Sudoku.grid
+-/
+
+end Tests.Solving.S005

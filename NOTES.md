@@ -1,9 +1,10 @@
 Thoughts to implement in some order:
 
-- Implement the most basic strategy which is look-ahead, try one value: we claim ahead of time that this will lead to an empty state so we go and try to prove it,
-  and at the end we use that as a proof that the value can't be in the final answer.
-
-- We should run Solving.cells after almost any other tactic.
+- We should run Solving.cells after almost any other tactic. For now we should do it after sudoku_start and after sudoku_lookahead
+- sudoku_lookahead! should try to solve the first goal using suduku_contra right away
+- We need a better way of stating the numbers, it is very akward to use 4 for 5
 
 - Given an arbitrary sudoku we want to be able to prove anything about it (not just uniqueness), we should be able to prove multiple or empty. Solving right now will
   only allow proving uniqueness (fine for now).
+
+- Can we generalize lookahead for every game (will be relevant when we add a new game). I guess the board we will only be able to do it if the Image is Bool.

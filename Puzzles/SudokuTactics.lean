@@ -22,6 +22,9 @@ it off, then continues with it marked on:
       sudoku_contra
     apply Sudoku.Solving.cells
 
+`sudoku_lookahead_off i` is the other way round: a contradiction from marking `i` on, then
+continue with it marked off.
+
 `sudoku_start_none` starts a proof that there is no solution: the goal is a contradiction
 from the clues, closed by the same steps and `sudoku_contra`.
 
@@ -69,6 +72,14 @@ macro "sudoku_lookahead " i:term : tactic =>
   `(tactic| first
     | refine Sudoku.Solving.lookahead $i ?_ ?_
     | refine Sudoku.Contra.lookahead $i ?_ ?_)
+
+/-- `sudoku_lookahead_off i` proves item `i : Cell × Digit` off. First goal: a contradiction
+(`Sudoku.Contra`) with `i` marked on. Second goal: the current goal with `i` marked off.
+Works in `Sudoku.Solving` and in `Sudoku.Contra` goals. -/
+macro "sudoku_lookahead_off " i:term : tactic =>
+  `(tactic| first
+    | refine Sudoku.Solving.lookahead_off $i ?_ ?_
+    | refine Sudoku.Contra.lookahead_off $i ?_ ?_)
 
 /-! ### Finding a contradiction -/
 

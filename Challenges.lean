@@ -3,3 +3,4 @@ import Challenges.Sudoku.S001
 import Challenges.Sudoku.S002
 import Challenges.Sudoku.S003
 import Challenges.Sudoku.S004
+import Challenges.Sudoku.S005

@@ -14,7 +14,8 @@ There are two kinds of goals:
   open until the end: the tactics `sudoku_start` and `sudoku_finish` (in
   `Puzzles.SudokuTactics`) fill it in from the marks.
 * `Contra c m`: no solution agrees with the marks `m`. This is the goal inside a lookahead
-  (`Solving.lookahead`: if marking an item off leads to a contradiction, it is on), and the
+  (`Solving.lookahead`: if marking an item off leads to a contradiction, it is on;
+  `Solving.lookahead_off`: if marking it on does, it is off), and the
   goal when proving that there is no solution (`Contra.none`). It is closed by a
   contradiction rule (`Contra.peers_clash`, `Contra.no_digit`, `Contra.row_missing`, …).
 
@@ -142,6 +143,17 @@ theorem Solving.lookahead (i : Cell × Digit) (hoff : Contra c (m.mark i false))
 theorem Contra.lookahead (i : Cell × Digit) (hoff : Contra c (m.mark i false))
     (h : Contra c (m.mark i true)) : Contra c m :=
   fun g hg ha => (agrees_mark_cases i ha).elim (hoff g hg) (h g hg)
+
+/-- Lookahead the other way: if marking `i` on leads to a contradiction (first goal), `i` is
+off. -/
+theorem Solving.lookahead_off (i : Cell × Digit) (hon : Contra c (m.mark i true))
+    (h : Solving c (m.mark i false) f) : Solving c m f :=
+  fun hk => h fun g hg => (agrees_mark_cases i (hk g hg)).resolve_right (hon g hg)
+
+/-- Lookahead the other way, inside a lookahead. -/
+theorem Contra.lookahead_off (i : Cell × Digit) (hon : Contra c (m.mark i true))
+    (h : Contra c (m.mark i false)) : Contra c m :=
+  fun g hg ha => (agrees_mark_cases i ha).elim (h g hg) (hon g hg)
 
 /-! ### Contradictions -/
 
