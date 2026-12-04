@@ -9,3 +9,6 @@ import «Puzzles».ExactCover
 import «Puzzles».OneHot
 import «Puzzles».Sudoku
 import «Puzzles».SudokuExactCover
+import «Puzzles».SudokuSolving
+import «Puzzles».SudokuTactics
+import «Puzzles».SudokuWidget
