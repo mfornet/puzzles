@@ -4,15 +4,23 @@ public import Puzzles.SudokuExactCover
 /-!
 # Solving a sudoku step by step
 
-A human-style way to prove that a sudoku has a unique solution. The state is a set of
-`Marks`: for some `(cell, digit)` items we know that every solution has the item on, or
-off. Each step adds marks; when every item is marked, the marks are the solution.
+A human-style way to prove that a sudoku has a unique solution, or none. The state is a
+set of `Marks`: for some `(cell, digit)` items we know that every solution has the item on,
+or off. Each step adds marks; when every item is marked, the marks are the solution.
 
-The goal while solving is `Solving c m f`: knowing the marks `m`, show that `f` is the
-unique solution. `f` is left open until the end: the tactics `sudoku_start` and
-`sudoku_finish` (in `Puzzles.SudokuTactics`) fill it in from the marks.
+There are two kinds of goals:
 
-Steps: `Solving.clues` (applied by `sudoku_start`) and `Solving.cells`.
+* `Solving c m f`: knowing the marks `m`, show that `f` is the unique solution. `f` is left
+  open until the end: the tactics `sudoku_start` and `sudoku_finish` (in
+  `Puzzles.SudokuTactics`) fill it in from the marks.
+* `Contra c m`: no solution agrees with the marks `m`. This is the goal inside a lookahead
+  (`Solving.lookahead`: if marking an item off leads to a contradiction, it is on), and the
+  goal when proving that there is no solution (`Contra.none`). It is closed by a
+  contradiction rule (`Contra.peers_clash`, `Contra.no_digit`, `Contra.row_missing`, …).
+
+Every step (`clues`, `cells`, `lookahead`) works in both kinds of goals. A step is a function
+`Marks → Marks` taking the previous marks as its *last* argument: the panel in
+`Puzzles.SudokuWidget` relies on this to highlight what the last step changed.
 
 While solving, the goal is shown as the board of marks (`Marks.board`): a decided cell
 shows its digit, any other cell shows notes, with `·` for the digits marked off.
@@ -28,41 +36,69 @@ abbrev Marks := Cell × Digit → Option Bool
 /-- Nothing known yet. -/
 def Marks.empty : Marks := fun _ => none
 
+/-- Item `i` set to `v`, the rest as in `m`. -/
+def Marks.mark (i : Cell × Digit) (v : Bool) (m : Marks) : Marks :=
+  fun j => if j = i then some v else m j
+
+/-- The assignment `g` (in exact-cover form) agrees with the marks. -/
+def Agrees (m : Marks) (g : Cell × Digit → Bool) : Prop :=
+  ∀ i v, m i = some v → g i = v
+
 /-- Every solution (in exact-cover form) agrees with the marks. -/
 def Knows (c : Clues) (m : Marks) : Prop :=
-  ∀ g, (cover c).toPuzzle.is_valid g → ∀ i v, m i = some v → g i = v
+  ∀ g, (cover c).toPuzzle.is_valid g → Agrees m g
 
 /-- The goal while solving: knowing `m`, show that `f` is the unique solution. -/
 def Solving (c : Clues) (m : Marks) (f : Cell → Digit) : Prop :=
   Knows c m → (Claim.unique f : Claim (puzzle c)).Holds
 
+/-- The goal inside a lookahead: no solution agrees with the marks `m`. -/
+def Contra (c : Clues) (m : Marks) : Prop :=
+  ∀ g, (cover c).toPuzzle.is_valid g → Agrees m g → False
+
+section
+variable {c : Clues} {m : Marks} {f : Cell → Digit}
+
 /-- Start solving with nothing known. -/
-theorem Solving.start {c : Clues} {f : Cell → Digit} (h : Solving c Marks.empty f) :
+theorem Solving.start (h : Solving c Marks.empty f) :
     (Claim.unique f : Claim (puzzle c)).Holds :=
   h fun _ _ _ _ h => by simp [Marks.empty] at h
 
+/-- No solution agrees with no marks: there is no solution. -/
+theorem Contra.none (h : Contra c Marks.empty) : (Claim.none : Claim (puzzle c)).Holds :=
+  fun _ hv => h _ (satisfies_of_valid hv) fun _ _ h => by simp [Marks.empty] at h
+
 /-! ### Steps -/
+
+/-- `F` adds only marks that every solution agreeing with the old marks agrees with. -/
+def Step (c : Clues) (F : Marks → Marks) : Prop :=
+  ∀ m g, (cover c).toPuzzle.is_valid g → Agrees m g → Agrees (F m) g
+
+theorem Solving.step {F : Marks → Marks} (hF : Step c F) (h : Solving c (F m) f) :
+    Solving c m f :=
+  fun hk => h fun g hg => hF m g hg (hk g hg)
+
+theorem Contra.step {F : Marks → Marks} (hF : Step c F) (h : Contra c (F m)) : Contra c m :=
+  fun g hg ha => h g hg (hF m g hg ha)
 
 /-- Mark every clue `(k, d)` on. -/
 def markClues (c : Clues) (m : Marks) : Marks :=
   fun i => if c i.1 = some i.2 then some true else m i
 
-/-- Step: clues are on. -/
-theorem Solving.clues {c : Clues} {m : Marks} {f : Cell → Digit}
-    (h : Solving c (markClues c m) f) : Solving c m f := fun hk => h fun g hg i v hi => by
+/-- Clues are on. -/
+theorem step_clues : Step c (markClues c) := fun m g hg ha i v hi => by
   unfold markClues at hi
   split at hi
   · cases hi
     exact clue_on hg ‹_›
-  · exact hk g hg i v hi
+  · exact ha i v hi
 
 /-- Mark off every other digit of a cell that has a digit marked on. -/
 def markCells (m : Marks) : Marks :=
   fun i => if ∃ d', d' ≠ i.2 ∧ m (i.1, d') = some true then some false else m i
 
-/-- Step: a cell that holds `d'` holds no other digit. -/
-theorem Solving.cells {c : Clues} {m : Marks} {f : Cell → Digit}
-    (h : Solving c (markCells m) f) : Solving c m f := fun hk => h fun g hg i v hi => by
+/-- A cell that holds `d'` holds no other digit. -/
+theorem step_cells : Step c markCells := fun m g hg ha i v hi => by
   unfold markCells at hi
   split at hi
   · rename_i hex
@@ -70,8 +106,101 @@ theorem Solving.cells {c : Clues} {m : Marks} {f : Cell → Digit}
     obtain ⟨d', hne, hd'⟩ := hex
     exact ExactCover.eliminate hg (.cell i.1) (i := (i.1, d')) (j := i)
       (by simp [Con.covers]) (by simp [Con.covers]) (fun h => hne (congrArg Prod.snd h))
-      (hk g hg _ _ hd')
-  · exact hk g hg i v hi
+      (ha _ _ hd')
+  · exact ha i v hi
+
+theorem Solving.clues (h : Solving c (markClues c m) f) : Solving c m f := .step step_clues h
+theorem Contra.clues (h : Contra c (markClues c m)) : Contra c m := .step step_clues h
+theorem Solving.cells (h : Solving c (markCells m) f) : Solving c m f := .step step_cells h
+theorem Contra.cells (h : Contra c (markCells m)) : Contra c m := .step step_cells h
+
+/-! ### Lookahead -/
+
+theorem agrees_mark {g : Cell × Digit → Bool} {i : Cell × Digit} (ha : Agrees m g) :
+    Agrees (m.mark i (g i)) g := fun j v hj => by
+  unfold Marks.mark at hj
+  split at hj
+  · cases hj
+    subst j
+    rfl
+  · exact ha j v hj
+
+/-- Every solution has item `i` either off or on. -/
+theorem agrees_mark_cases {g : Cell × Digit → Bool} (i : Cell × Digit) (ha : Agrees m g) :
+    Agrees (m.mark i false) g ∨ Agrees (m.mark i true) g := by
+  have := agrees_mark (i := i) ha
+  cases hgi : g i <;> rw [hgi] at this
+  · exact .inl this
+  · exact .inr this
+
+/-- Lookahead: if marking `i` off leads to a contradiction (first goal), `i` is on. -/
+theorem Solving.lookahead (i : Cell × Digit) (hoff : Contra c (m.mark i false))
+    (h : Solving c (m.mark i true) f) : Solving c m f :=
+  fun hk => h fun g hg => (agrees_mark_cases i (hk g hg)).resolve_left (hoff g hg)
+
+/-- Lookahead inside a lookahead: if marking `i` off leads to a contradiction, `i` is on. -/
+theorem Contra.lookahead (i : Cell × Digit) (hoff : Contra c (m.mark i false))
+    (h : Contra c (m.mark i true)) : Contra c m :=
+  fun g hg ha => (agrees_mark_cases i ha).elim (hoff g hg) (h g hg)
+
+/-! ### Contradictions -/
+
+/-- Two items of one constraint are both on. -/
+theorem Contra.clash (con : Con) {i j : Cell × Digit} (hi : Con.covers c con i = true)
+    (hj : Con.covers c con j = true) (hne : i ≠ j) (hmi : m i = some true)
+    (hmj : m j = some true) : Contra c m :=
+  fun _ hg ha => hne ((hg con).2 i j hi hj (ha _ _ hmi) (ha _ _ hmj))
+
+/-- Every item of an exact constraint is off. -/
+theorem Contra.empty (con : Con) (hex : Con.exact c con = true)
+    (hoff : ∀ j, Con.covers c con j = true → m j = some false) : Contra c m :=
+  fun _ hg ha => by
+    obtain ⟨j, hj, hon⟩ := (hg con).1 hex
+    simp [ha _ _ (hoff j hj)] at hon
+
+/-- Two peer cells hold the same digit. -/
+theorem Contra.peers_clash (a b : Cell) (d : Digit) (hp : Peers a b)
+    (ha : m (a, d) = some true) (hb : m (b, d) = some true) : Contra c m := by
+  obtain ⟨hne, hu⟩ := hp
+  have hne' : (a, d) ≠ (b, d) := fun h => hne (congrArg Prod.fst h)
+  rcases hu with hr | hx | ⟨h₁, h₂⟩
+  · exact .clash (.row a.1 d) (by simp [Con.covers]) (by simp [Con.covers, hr]) hne' ha hb
+  · exact .clash (.col a.2 d) (by simp [Con.covers]) (by simp [Con.covers, hx]) hne' ha hb
+  · exact .clash (.box (boxOf a) d) (by simp [Con.covers])
+      (by simp [Con.covers, boxOf_eq h₁ h₂]) hne' ha hb
+
+/-- A cell has no digit left. -/
+theorem Contra.no_digit (k : Cell) (h : ∀ d, m (k, d) = some false) : Contra c m :=
+  .empty (.cell k) rfl fun ⟨k', d⟩ hj => by
+    simp only [Con.covers, beq_iff_eq] at hj
+    subst hj
+    exact h d
+
+/-- Digit `d` has no place left in row `r`. -/
+theorem Contra.row_missing (r : Fin 9) (d : Digit) (h : ∀ x, m ((r, x), d) = some false) :
+    Contra c m :=
+  .empty (.row r d) rfl fun ⟨⟨r', x⟩, d'⟩ hj => by
+    simp only [Con.covers, Bool.and_eq_true, beq_iff_eq] at hj
+    obtain ⟨rfl, rfl⟩ := hj
+    exact h x
+
+/-- Digit `d` has no place left in column `x`. -/
+theorem Contra.col_missing (x : Fin 9) (d : Digit) (h : ∀ r, m ((r, x), d) = some false) :
+    Contra c m :=
+  .empty (.col x d) rfl fun ⟨⟨r, x'⟩, d'⟩ hj => by
+    simp only [Con.covers, Bool.and_eq_true, beq_iff_eq] at hj
+    obtain ⟨rfl, rfl⟩ := hj
+    exact h r
+
+/-- Digit `d` has no place left in box `b`. -/
+theorem Contra.box_missing (b : Fin 9) (d : Digit)
+    (h : ∀ k, boxOf k = b → m (k, d) = some false) : Contra c m :=
+  .empty (.box b d) rfl fun ⟨k, d'⟩ hj => by
+    simp only [Con.covers, Bool.and_eq_true, beq_iff_eq] at hj
+    obtain ⟨hb, rfl⟩ := hj
+    exact h k hb
+
+end
 
 /-! ### Finishing -/
 

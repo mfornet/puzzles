@@ -7,7 +7,7 @@ import ProofWidgets.Component.HtmlDisplay
 /-!
 # A panel showing the sudoku being solved
 
-When the main goal is `Sudoku.Solving c m f`, the InfoView shows the board of marks `m`,
+When the main goal is `Sudoku.Solving c m f` or `Sudoku.Contra c m`, the InfoView shows the board of marks `m`,
 colored by what the last step changed:
 
 * unknown: faded digit;
@@ -25,11 +25,14 @@ open Lean Meta Server ProofWidgets Jsx
 
 namespace Sudoku.Widget
 
-/-- The marks of a `Solving` goal and, if there was a step, the marks before it, both as
+/-- The marks of a `Solving` or `Contra` goal and, if there was a step, the marks before it, both as
 `Marks.encode` strings. -/
 def solvingMarks (ty : Expr) : MetaM (Option (String × Option String)) := do
   let ty ← instantiateMVars ty
-  let_expr Sudoku.Solving _ m _ := ty | return none
+  let m ← match ty.getAppFn.constName?, ty.getAppNumArgs with
+    | some ``Sudoku.Solving, 3 => pure (ty.getArg! 1)
+    | some ``Sudoku.Contra, 2 => pure (ty.getArg! 1)
+    | _, _ => return none
   if m.hasFVar || m.hasMVar then return none
   let enc (e : Expr) := Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.encode) e)
   let prev ← if m.isApp && (← isDefEq (← inferType m.appArg!) (mkConst ``Sudoku.Marks))
