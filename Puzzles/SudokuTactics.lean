@@ -10,12 +10,13 @@ import Puzzles.SudokuSolving
       sudoku_finish
 
 `sudoku_start` leaves the grid of the claim open, marks the clues and applies the cells step
-(`sudoku_cells`); `sudoku_finish`
+(`sudoku_cells`) and the peers step (`peer_elimination`); `sudoku_finish`
 reads the grid from the marks as a `Sudoku.grid "…"` literal. So the answer has the shape
 `#check_answer` requires, and a `def` that does not reach `sudoku_finish` does not compile.
 
 To prove an item `i` on, `sudoku_lookahead i` first asks for a contradiction from marking
-it off, then continues with it marked on. Both goals start with the cells step applied:
+it off, then continues with it marked on. Both goals start with the cells and peers steps
+applied:
 
     sudoku_lookahead ((0, 0), 4)   -- digit 5 (digits are stored 0..8)
     · sudoku_contra
@@ -63,8 +64,14 @@ digit marked on, mark the other digits off. Then `sudoku_normalize`. -/
 macro "sudoku_cells" : tactic =>
   `(tactic| ((first | apply Sudoku.Solving.cells | apply Sudoku.Contra.cells); sudoku_normalize))
 
+/-- The peers step (`Sudoku.Solving.peers` or `Sudoku.Contra.peers`): mark digit `d` off in
+every cell that has a peer (same row, column or box) with `d` marked on. Then
+`sudoku_normalize`. -/
+macro "peer_elimination" : tactic =>
+  `(tactic| ((first | apply Sudoku.Solving.peers | apply Sudoku.Contra.peers); sudoku_normalize))
+
 /-- Turn the goal `Answer (Sudoku.puzzle c)` into `Sudoku.Solving c m ?sol`, with the
-clues marked in `m` and the cells step applied. -/
+clues marked in `m` and the cells and peers steps applied. -/
 syntax (name := sudokuStart) "sudoku_start" : tactic
 
 elab_rules : tactic
@@ -75,6 +82,7 @@ elab_rules : tactic
     evalTactic (← `(tactic| apply Sudoku.Solving.clues))
     evalTactic (← `(tactic| sudoku_normalize))
     evalTactic (← `(tactic| sudoku_cells))
+    evalTactic (← `(tactic| peer_elimination))
 
 /-- Close `Sudoku.Solving c m ?sol` when every cell has a digit marked on: fill in `?sol`
 with the marked grid and check it with `decide +kernel`. -/
@@ -92,27 +100,32 @@ elab_rules : tactic
                                <;> decide +kernel)))
 
 /-- Start a proof that there is no solution: the goal is `Sudoku.Contra c m` with the clues
-marked in `m` and the cells step applied. -/
+marked in `m` and the cells and peers steps applied. -/
 macro "sudoku_start_none" : tactic =>
-  `(tactic| (refine ⟨.none, Sudoku.Contra.none ?_⟩; apply Sudoku.Contra.clues; sudoku_normalize; sudoku_cells))
+  `(tactic| (
+    refine ⟨.none, Sudoku.Contra.none ?_⟩
+    apply Sudoku.Contra.clues
+    sudoku_normalize
+    sudoku_cells
+    peer_elimination))
 
 /-- `sudoku_lookahead i` proves item `i : Cell × Digit` on. First goal: a contradiction
 (`Sudoku.Contra`) with `i` marked off. Second goal: the current goal with `i` marked on.
-Both goals start with the cells step applied. Works in `Sudoku.Solving` and in
+Both goals start with the cells and peers steps applied. Works in `Sudoku.Solving` and in
 `Sudoku.Contra` goals, so lookaheads can be nested. -/
 macro "sudoku_lookahead " i:term : tactic =>
   `(tactic| ((first
     | refine Sudoku.Solving.lookahead $i ?_ ?_
-    | refine Sudoku.Contra.lookahead $i ?_ ?_) <;> sudoku_cells))
+    | refine Sudoku.Contra.lookahead $i ?_ ?_) <;> (sudoku_cells; peer_elimination)))
 
 /-- `sudoku_lookahead_off i` proves item `i : Cell × Digit` off. First goal: a contradiction
 (`Sudoku.Contra`) with `i` marked on. Second goal: the current goal with `i` marked off.
-Both goals start with the cells step applied. Works in `Sudoku.Solving` and in
+Both goals start with the cells and peers steps applied. Works in `Sudoku.Solving` and in
 `Sudoku.Contra` goals. -/
 macro "sudoku_lookahead_off " i:term : tactic =>
   `(tactic| ((first
     | refine Sudoku.Solving.lookahead_off $i ?_ ?_
-    | refine Sudoku.Contra.lookahead_off $i ?_ ?_) <;> sudoku_cells))
+    | refine Sudoku.Contra.lookahead_off $i ?_ ?_) <;> (sudoku_cells; peer_elimination)))
 
 /-! ### Finding a contradiction -/
 

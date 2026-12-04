@@ -19,7 +19,7 @@ There are two kinds of goals:
   goal when proving that there is no solution (`Contra.none`). It is closed by a
   contradiction rule (`Contra.peers_clash`, `Contra.no_digit`, `Contra.row_missing`, …).
 
-Every step (`clues`, `cells`, `lookahead`) works in both kinds of goals.
+Every step (`clues`, `cells`, `peers`, `lookahead`) works in both kinds of goals.
 
 While solving, the goal is shown as the board of marks (`Marks.board`): a decided cell
 shows its digit, any other cell shows notes, with `·` for the digits marked off.
@@ -111,10 +111,38 @@ theorem step_cells : Step c markCells := fun m g hg ha i v hi => by
       (ha _ _ hd')
   · exact ha i v hi
 
+/-- Mark digit `d` off in a cell when a peer cell (same row, column or box) has `d` on. -/
+def markPeers (m : Marks) : Marks := fun ((r, x), d) =>
+  if (List.finRange 9).any (fun y => y != x && m ((r, y), d) == some true)
+    || (List.finRange 9).any (fun y => y != r && m ((y, x), d) == some true)
+    || (List.finRange 9).any (fun j =>
+         boxCell (boxOf (r, x)) j != (r, x) && m (boxCell (boxOf (r, x)) j, d) == some true)
+  then some false else m ((r, x), d)
+
+/-- A digit that is in a cell is in no peer of that cell. -/
+theorem step_peers : Step c markPeers := fun m g hg ha ⟨⟨r, x⟩, d⟩ v hi => by
+  simp only [markPeers] at hi
+  split at hi
+  · rename_i hex
+    cases hi
+    simp only [Bool.or_eq_true, List.any_eq_true, List.mem_finRange, true_and,
+      Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hex
+    rcases hex with (⟨y, hne, hy⟩ | ⟨y, hne, hy⟩) | ⟨j, hne, hj⟩
+    · exact ExactCover.eliminate hg (.row r d) (i := ((r, y), d)) (j := ((r, x), d))
+        (by simp [Con.covers]) (by simp [Con.covers]) (by simp [hne]) (ha _ _ hy)
+    · exact ExactCover.eliminate hg (.col x d) (i := ((y, x), d)) (j := ((r, x), d))
+        (by simp [Con.covers]) (by simp [Con.covers]) (by simp [hne]) (ha _ _ hy)
+    · exact ExactCover.eliminate hg (.box (boxOf (r, x)) d)
+        (i := (boxCell (boxOf (r, x)) j, d)) (j := ((r, x), d))
+        (by simp [Con.covers, boxOf_boxCell]) (by simp [Con.covers]) (by simp [hne]) (ha _ _ hj)
+  · exact ha _ v hi
+
 theorem Solving.clues (h : Solving c (markClues c m) f) : Solving c m f := .step step_clues h
 theorem Contra.clues (h : Contra c (markClues c m)) : Contra c m := .step step_clues h
 theorem Solving.cells (h : Solving c (markCells m) f) : Solving c m f := .step step_cells h
 theorem Contra.cells (h : Contra c (markCells m)) : Contra c m := .step step_cells h
+theorem Solving.peers (h : Solving c (markPeers m) f) : Solving c m f := .step step_peers h
+theorem Contra.peers (h : Contra c (markPeers m)) : Contra c m := .step step_peers h
 
 /-! ### Lookahead -/
 
