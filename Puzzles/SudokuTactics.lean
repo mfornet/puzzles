@@ -7,23 +7,24 @@ import Puzzles.SudokuSolving
 
     def answer : Challenge := by
       sudoku_start
-      apply Sudoku.Solving.cells
       sudoku_finish
 
-`sudoku_start` leaves the grid of the claim open and marks the clues; `sudoku_finish`
+`sudoku_start` leaves the grid of the claim open, marks the clues and applies the cells step
+(`sudoku_cells`); `sudoku_finish`
 reads the grid from the marks as a `Sudoku.grid "…"` literal. So the answer has the shape
 `#check_answer` requires, and a `def` that does not reach `sudoku_finish` does not compile.
 
 To prove an item `i` on, `sudoku_lookahead i` first asks for a contradiction from marking
-it off, then continues with it marked on:
+it off, then continues with it marked on. Both goals start with the cells step applied:
 
     sudoku_lookahead ((0, 0), 4)   -- digit 5 (digits are stored 0..8)
-    · apply Sudoku.Contra.cells
-      sudoku_contra
-    apply Sudoku.Solving.cells
+    · sudoku_contra
 
 `sudoku_lookahead_off i` is the other way round: a contradiction from marking `i` on, then
 continue with it marked off.
+
+When `sudoku_contra` alone closes the contradiction, `sudoku_lookahead! i` and
+`sudoku_lookahead_off! i` do it in one line.
 
 `sudoku_start_none` starts a proof that there is no solution: the goal is a contradiction
 from the clues, closed by the same steps and `sudoku_contra`.
@@ -34,8 +35,36 @@ board of marks `m`.
 
 open Lean Elab Tactic Meta
 
+/-- Replace the marks of a `Sudoku.Solving` or `Sudoku.Contra` goal by the same marks stored
+as bitmasks (`Sudoku.Marks.ofBits`), so that later steps start from a term that is cheap to
+evaluate. Does nothing if the marks are already bitmasks. -/
+syntax (name := sudokuNormalize) "sudoku_normalize" : tactic
+
+elab_rules : tactic
+  | `(tactic| sudoku_normalize) => do
+    let ty ← instantiateMVars (← getMainTarget)
+    let (m, thm) ← match ty.getAppFn.constName?, ty.getAppNumArgs with
+      | some ``Sudoku.Solving, 3 => pure (ty.getArg! 1, ``Sudoku.Solving.normalize)
+      | some ``Sudoku.Contra, 2 => pure (ty.getArg! 1, ``Sudoku.Contra.normalize)
+      | _, _ => throwError "sudoku_normalize: not a `Sudoku.Solving` or `Sudoku.Contra` goal"
+    if m.isAppOf ``Sudoku.Marks.ofBits then return
+    let s ← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.encode) m)
+    let (on, off, _) := s.foldl (init := (0, 0, 1)) fun (on, off, b) ch =>
+      match ch with
+      | '1' => (on + b, off, 2 * b)
+      | '0' => (on, off + b, 2 * b)
+      | _ => (on, off, 2 * b)
+    let lem := mkIdent thm
+    evalTactic (← `(tactic| refine $lem $(Syntax.mkNumLit (toString on))
+      $(Syntax.mkNumLit (toString off)) (by decide +kernel) ?_))
+
+/-- The cells step (`Sudoku.Solving.cells` or `Sudoku.Contra.cells`): in every cell with a
+digit marked on, mark the other digits off. Then `sudoku_normalize`. -/
+macro "sudoku_cells" : tactic =>
+  `(tactic| ((first | apply Sudoku.Solving.cells | apply Sudoku.Contra.cells); sudoku_normalize))
+
 /-- Turn the goal `Answer (Sudoku.puzzle c)` into `Sudoku.Solving c m ?sol`, with the
-clues marked in `m`. -/
+clues marked in `m` and the cells step applied. -/
 syntax (name := sudokuStart) "sudoku_start" : tactic
 
 elab_rules : tactic
@@ -44,6 +73,8 @@ elab_rules : tactic
     -- `?sol` is filled in by `sudoku_finish`; hide it from the goal list.
     setGoals (← (← getGoals).filterM fun g => return (← g.getTag).eraseMacroScopes != `sol)
     evalTactic (← `(tactic| apply Sudoku.Solving.clues))
+    evalTactic (← `(tactic| sudoku_normalize))
+    evalTactic (← `(tactic| sudoku_cells))
 
 /-- Close `Sudoku.Solving c m ?sol` when every cell has a digit marked on: fill in `?sol`
 with the marked grid and check it with `decide +kernel`. -/
@@ -61,25 +92,27 @@ elab_rules : tactic
                                <;> decide +kernel)))
 
 /-- Start a proof that there is no solution: the goal is `Sudoku.Contra c m` with the clues
-marked in `m`. -/
+marked in `m` and the cells step applied. -/
 macro "sudoku_start_none" : tactic =>
-  `(tactic| (refine ⟨.none, Sudoku.Contra.none ?_⟩; apply Sudoku.Contra.clues))
+  `(tactic| (refine ⟨.none, Sudoku.Contra.none ?_⟩; apply Sudoku.Contra.clues; sudoku_normalize; sudoku_cells))
 
 /-- `sudoku_lookahead i` proves item `i : Cell × Digit` on. First goal: a contradiction
 (`Sudoku.Contra`) with `i` marked off. Second goal: the current goal with `i` marked on.
-Works in `Sudoku.Solving` and in `Sudoku.Contra` goals, so lookaheads can be nested. -/
+Both goals start with the cells step applied. Works in `Sudoku.Solving` and in
+`Sudoku.Contra` goals, so lookaheads can be nested. -/
 macro "sudoku_lookahead " i:term : tactic =>
-  `(tactic| first
+  `(tactic| ((first
     | refine Sudoku.Solving.lookahead $i ?_ ?_
-    | refine Sudoku.Contra.lookahead $i ?_ ?_)
+    | refine Sudoku.Contra.lookahead $i ?_ ?_) <;> sudoku_cells))
 
 /-- `sudoku_lookahead_off i` proves item `i : Cell × Digit` off. First goal: a contradiction
 (`Sudoku.Contra`) with `i` marked on. Second goal: the current goal with `i` marked off.
-Works in `Sudoku.Solving` and in `Sudoku.Contra` goals. -/
+Both goals start with the cells step applied. Works in `Sudoku.Solving` and in
+`Sudoku.Contra` goals. -/
 macro "sudoku_lookahead_off " i:term : tactic =>
-  `(tactic| first
+  `(tactic| ((first
     | refine Sudoku.Solving.lookahead_off $i ?_ ?_
-    | refine Sudoku.Contra.lookahead_off $i ?_ ?_)
+    | refine Sudoku.Contra.lookahead_off $i ?_ ?_) <;> sudoku_cells))
 
 /-! ### Finding a contradiction -/
 
@@ -137,6 +170,16 @@ elab_rules : tactic
       | .peersClash r₁ x₁ r₂ x₂ d =>
         `(Sudoku.Contra.peers_clash ($(n r₁), $(n x₁)) ($(n r₂), $(n x₂)) $(n d) ?_ ?_ ?_)
     evalTactic (← `(tactic| (refine $proof <;> decide +kernel)))
+
+/-- `sudoku_lookahead! i`: `sudoku_lookahead i`, closing the contradiction goal with
+`sudoku_contra` right away. Fails if `sudoku_contra` does. -/
+macro "sudoku_lookahead! " i:term : tactic =>
+  `(tactic| (sudoku_lookahead $i; sudoku_contra))
+
+/-- `sudoku_lookahead_off! i`: `sudoku_lookahead_off i`, closing the contradiction goal with
+`sudoku_contra` right away. Fails if `sudoku_contra` does. -/
+macro "sudoku_lookahead_off! " i:term : tactic =>
+  `(tactic| (sudoku_lookahead_off $i; sudoku_contra))
 
 /-! ### Showing the board in the goal -/
 

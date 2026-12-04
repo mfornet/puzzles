@@ -19,9 +19,7 @@ There are two kinds of goals:
   goal when proving that there is no solution (`Contra.none`). It is closed by a
   contradiction rule (`Contra.peers_clash`, `Contra.no_digit`, `Contra.row_missing`, …).
 
-Every step (`clues`, `cells`, `lookahead`) works in both kinds of goals. A step is a function
-`Marks → Marks` taking the previous marks as its *last* argument: the panel in
-`Puzzles.SudokuWidget` relies on this to highlight what the last step changed.
+Every step (`clues`, `cells`, `lookahead`) works in both kinds of goals.
 
 While solving, the goal is shown as the board of marks (`Marks.board`): a decided cell
 shows its digit, any other cell shows notes, with `·` for the digits marked off.
@@ -96,7 +94,8 @@ theorem step_clues : Step c (markClues c) := fun m g hg ha i v hi => by
 
 /-- Mark off every other digit of a cell that has a digit marked on. -/
 def markCells (m : Marks) : Marks :=
-  fun i => if ∃ d', d' ≠ i.2 ∧ m (i.1, d') = some true then some false else m i
+  fun i => if (List.finRange 9).any (fun d' => d' != i.2 && m (i.1, d') == some true)
+    then some false else m i
 
 /-- A cell that holds `d'` holds no other digit. -/
 theorem step_cells : Step c markCells := fun m g hg ha i v hi => by
@@ -104,6 +103,8 @@ theorem step_cells : Step c markCells := fun m g hg ha i v hi => by
   split at hi
   · rename_i hex
     cases hi
+    simp only [List.any_eq_true, List.mem_finRange, true_and, Bool.and_eq_true, bne_iff_ne,
+      ne_eq, beq_iff_eq] at hex
     obtain ⟨d', hne, hd'⟩ := hex
     exact ExactCover.eliminate hg (.cell i.1) (i := (i.1, d')) (j := i)
       (by simp [Con.covers]) (by simp [Con.covers]) (fun h => hne (congrArg Prod.snd h))
@@ -154,6 +155,33 @@ theorem Solving.lookahead_off (i : Cell × Digit) (hon : Contra c (m.mark i true
 theorem Contra.lookahead_off (i : Cell × Digit) (hon : Contra c (m.mark i true))
     (h : Contra c (m.mark i false)) : Contra c m :=
   fun g hg ha => (agrees_mark_cases i ha).elim (h g hg) (hon g hg)
+
+/-! ### Normal form
+
+Steps stack up: after a few, the marks are a deep term like
+`markCells (Marks.mark i true (markCells …))`, and evaluating it (in the kernel, for
+`decide`) costs about 10× more per `markCells` layer. `normalize` replaces the marks by the
+same marks stored as two bitmasks, so the next step starts from a term that is cheap to
+evaluate. The tactics run it after every step. -/
+
+/-- The bit of item `((r, x), d)`: `(r * 9 + x) * 9 + d`, the order of `Marks.encode`. -/
+def Marks.bit (i : Cell × Digit) : Nat := (i.1.1.val * 9 + i.1.2.val) * 9 + i.2.val
+
+/-- Marks stored as bitmasks: item `i` is on if bit `Marks.bit i` of `on` is set, off if that
+bit of `off` is set. -/
+def Marks.ofBits (on off : Nat) : Marks := fun i =>
+  if on.testBit (Marks.bit i) then some true
+  else if off.testBit (Marks.bit i) then some false else none
+
+theorem Solving.normalize (on off : Nat)
+    (h : ∀ r x d : Fin 9, m ((r, x), d) = Marks.ofBits on off ((r, x), d))
+    (hs : Solving c (Marks.ofBits on off) f) : Solving c m f :=
+  (funext fun ((r, x), d) => h r x d : m = _) ▸ hs
+
+theorem Contra.normalize (on off : Nat)
+    (h : ∀ r x d : Fin 9, m ((r, x), d) = Marks.ofBits on off ((r, x), d))
+    (hs : Contra c (Marks.ofBits on off)) : Contra c m :=
+  (funext fun ((r, x), d) => h r x d : m = _) ▸ hs
 
 /-! ### Contradictions -/
 
@@ -219,9 +247,10 @@ end
 /-- The marks are a complete, valid grid `f`: it is the unique solution. Both hypotheses
 close with `decide +kernel`. -/
 theorem Solving.finish {c : Clues} {m : Marks} {f : Cell → Digit}
-    (hm : ∀ i, m i = some (oneHotGrid f i)) (hv : Valid c f) : Solving c m f := fun hk =>
+    (hm : ∀ r x d : Fin 9, m ((r, x), d) = some (oneHotGrid f ((r, x), d))) (hv : Valid c f) :
+    Solving c m f := fun hk =>
   (toExactCover c).holds_of_map (.unique f)
-    ⟨satisfies_of_valid hv, fun g hg => funext fun i => hk g hg i _ (hm i)⟩
+    ⟨satisfies_of_valid hv, fun g hg => funext fun ((r, x), d) => hk g hg _ _ (hm r x d)⟩
 
 /-- 81 characters, row-major: the digit marked on in each cell, `.` if none is. -/
 def Marks.render (m : Marks) : String :=
