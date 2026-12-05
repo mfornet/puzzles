@@ -9,7 +9,8 @@ import ProofWidgets.Component.HtmlDisplay
 # A panel showing the sudoku being solved
 
 When the main goal is `Sudoku.Solving c m f` or `Sudoku.Contra c m`, the InfoView shows
-the board of marks `m`:
+the board of marks `m`, with columns labelled `a`–`i` and rows `1`–`9` (as `sudoku_lookahead`
+names cells, e.g. `b3`):
 
 * unknown: faded digit;
 * on: bold;
@@ -66,9 +67,17 @@ def boardHtml (marks : String) : ProofWidgets.Html :=
       ("borderRight", if x == 8 then "2px solid" else "1px solid #888"),
       ("borderBottom", if r == 8 then "2px solid" else "1px solid #888")]
     jsx%{<td style={st}>{cellHtml marks (r * 9 + x)}</td>}
+  -- Labels as `sudoku_lookahead` names cells: column letter, then row number (`b3`).
+  let labelSt := style [("textAlign", "center"), ("opacity", "0.6"), ("padding", "0 4px")]
+  let corner := jsx%{<td></td>}
+  let colLabel (x : Nat) : ProofWidgets.Html :=
+    jsx%{<td style={labelSt}>{.text (String.singleton (Char.ofNat ('a'.toNat + x)))}</td>}
+  let header := jsx%{<tr>{...#[corner] ++ (List.range 9).toArray.map colLabel}</tr>}
   let rows := (List.range 9).toArray.map fun r =>
-    jsx%{<tr>{...(List.range 9).toArray.map (cell r)}</tr>}
-  jsx%{<table style={style [("borderCollapse", "collapse")]}><tbody>{...rows}</tbody></table>}
+    let rowLabel := jsx%{<td style={labelSt}>{.text s!"{r + 1}"}</td>}
+    jsx%{<tr>{...#[rowLabel] ++ (List.range 9).toArray.map (cell r)}</tr>}
+  jsx%{<table style={style [("borderCollapse", "collapse")]}>
+    <tbody>{...#[header] ++ rows}</tbody></table>}
 
 @[server_rpc_method]
 def Panel.rpc (props : PanelWidgetProps) : RequestM (RequestTask ProofWidgets.Html) :=

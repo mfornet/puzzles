@@ -98,11 +98,47 @@ end Tests.Solving.S004
 namespace Tests.Solving.S004
 open Challenges.Sudoku.S004
 
--- The empty cell (0, 0) holds 5 (stored as 4): if not, row 0 has no place for a 5.
+-- The empty cell a1 holds 5: if not, row 1 has no place for a 5.
 def solved : Challenge := by
+  sudoku_start
+  sudoku_lookahead a1 -> 5
+  · sudoku_contra
+  sudoku_finish
+
+-- The same item as a term, counted from 0.
+example : Challenge := by
   sudoku_start
   sudoku_lookahead ((0, 0), 4)
   · sudoku_contra
+  sudoku_finish
+
+-- 3 is not in a1: placing it clashes with the 3 in b1.
+example : Challenge := by
+  sudoku_start
+  sudoku_lookahead_off! a1 -> 3
+  sudoku_lookahead! a1 -> 5
+  sudoku_finish
+
+-- Placing 5 in a1 is no contradiction, so `sudoku_lookahead_off!` fails.
+/-- error: sudoku_contra: no contradiction found -/
+#guard_msgs in
+example : Challenge := by
+  sudoku_start
+  sudoku_lookahead_off! a1 -> 5
+  sudoku_finish
+
+/-- error: expected a cell: column a–i then row 1–9, like `b3` -/
+#guard_msgs in
+example : Challenge := by
+  sudoku_start
+  sudoku_lookahead! j1 -> 5
+  sudoku_finish
+
+/-- error: expected a digit 1–9 -/
+#guard_msgs in
+example : Challenge := by
+  sudoku_start
+  sudoku_lookahead! a1 -> 0
   sudoku_finish
 
 /--
@@ -176,51 +212,51 @@ def clues : Clues := .ofString
 
 def answer : Answer (puzzle clues) := by
   sudoku_start
-  sudoku_lookahead! ((0, 5), 0)
-  sudoku_lookahead! ((0, 8), 8)
-  sudoku_lookahead! ((1, 0), 2)
-  sudoku_lookahead! ((1, 2), 0)
-  sudoku_lookahead! ((1, 6), 4)
-  sudoku_lookahead! ((1, 8), 3)
-  sudoku_lookahead! ((2, 2), 8)
-  sudoku_lookahead! ((2, 1), 7)
-  sudoku_lookahead! ((2, 4), 4)
-  sudoku_lookahead! ((2, 6), 1)
-  sudoku_lookahead! ((3, 8), 6)
-  sudoku_lookahead! ((4, 1), 0)
-  sudoku_lookahead! ((4, 3), 5)
-  sudoku_lookahead! ((4, 6), 3)
-  sudoku_lookahead! ((4, 8), 7)
-  sudoku_lookahead! ((5, 0), 8)
-  sudoku_lookahead! ((5, 3), 6)
-  sudoku_lookahead! ((6, 3), 8)
-  sudoku_lookahead! ((6, 6), 6)
-  sudoku_lookahead! ((6, 7), 3)
-  sudoku_lookahead! ((6, 0), 7)
-  sudoku_lookahead! ((3, 2), 7)
-  sudoku_lookahead! ((6, 2), 1)
-  sudoku_lookahead! ((7, 0), 0)
-  sudoku_lookahead! ((7, 1), 5)
-  sudoku_lookahead! ((6, 1), 2)
-  sudoku_lookahead! ((6, 5), 5)
-  sudoku_lookahead! ((7, 4), 2)
-  sudoku_lookahead! ((3, 4), 3)
-  sudoku_lookahead! ((3, 0), 4)
-  sudoku_lookahead! ((0, 1), 4)
-  sudoku_lookahead! ((0, 2), 3)
-  sudoku_lookahead! ((3, 5), 2)
-  sudoku_lookahead! ((4, 5), 4)
-  sudoku_lookahead! ((4, 7), 1)
-  sudoku_lookahead! ((5, 1), 3)
-  sudoku_lookahead! ((5, 4), 1)
-  sudoku_lookahead! ((5, 7), 4)
-  sudoku_lookahead! ((7, 7), 7)
-  sudoku_lookahead! ((8, 0), 3)
-  sudoku_lookahead! ((8, 2), 4)
-  sudoku_lookahead! ((8, 4), 6)
-  sudoku_lookahead! ((8, 5), 1)
-  sudoku_lookahead! ((8, 6), 2)
-  sudoku_lookahead! ((8, 8), 5)
+  sudoku_lookahead! f1 -> 1
+  sudoku_lookahead! i1 -> 9
+  sudoku_lookahead! a2 -> 3
+  sudoku_lookahead! c2 -> 1
+  sudoku_lookahead! g2 -> 5
+  sudoku_lookahead! i2 -> 4
+  sudoku_lookahead! c3 -> 9
+  sudoku_lookahead! b3 -> 8
+  sudoku_lookahead! e3 -> 5
+  sudoku_lookahead! g3 -> 2
+  sudoku_lookahead! i4 -> 7
+  sudoku_lookahead! b5 -> 1
+  sudoku_lookahead! d5 -> 6
+  sudoku_lookahead! g5 -> 4
+  sudoku_lookahead! i5 -> 8
+  sudoku_lookahead! a6 -> 9
+  sudoku_lookahead! d6 -> 7
+  sudoku_lookahead! d7 -> 9
+  sudoku_lookahead! g7 -> 7
+  sudoku_lookahead! h7 -> 4
+  sudoku_lookahead! a7 -> 8
+  sudoku_lookahead! c4 -> 8
+  sudoku_lookahead! c7 -> 2
+  sudoku_lookahead! a8 -> 1
+  sudoku_lookahead! b8 -> 6
+  sudoku_lookahead! b7 -> 3
+  sudoku_lookahead! f7 -> 6
+  sudoku_lookahead! e8 -> 3
+  sudoku_lookahead! e4 -> 4
+  sudoku_lookahead! a4 -> 5
+  sudoku_lookahead! b1 -> 5
+  sudoku_lookahead! c1 -> 4
+  sudoku_lookahead! f4 -> 3
+  sudoku_lookahead! f5 -> 5
+  sudoku_lookahead! h5 -> 2
+  sudoku_lookahead! b6 -> 4
+  sudoku_lookahead! e6 -> 2
+  sudoku_lookahead! h6 -> 5
+  sudoku_lookahead! h8 -> 8
+  sudoku_lookahead! a9 -> 4
+  sudoku_lookahead! c9 -> 5
+  sudoku_lookahead! e9 -> 7
+  sudoku_lookahead! f9 -> 2
+  sudoku_lookahead! g9 -> 3
+  sudoku_lookahead! i9 -> 6
   sudoku_finish
 
 end Tests.Solving.Scale

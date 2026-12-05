@@ -15,17 +15,23 @@ other digits of its cell off, and its digit off in the other cells of its row, c
 has the shape `#check_answer` requires, and a `def` that does not reach `sudoku_finish` does
 not compile.
 
-To prove an item `i` on, `sudoku_lookahead i` first asks for a contradiction from marking
-it off, then continues with `i` placed (like a clue):
+Cells are named as the board panel labels them: column letter `a`–`i` (left to right), then
+row `1`–`9` (top to bottom). `b3 -> 4` is the digit 4 in column b, row 3.
 
-    sudoku_lookahead ((0, 0), 4)   -- digit 5 (digits are stored 0..8)
+To prove a digit in a cell, `sudoku_lookahead b3 -> 4` first asks for a contradiction from
+marking it off, then continues with it placed (like a clue):
+
+    sudoku_lookahead a1 -> 5
     · sudoku_contra
 
-`sudoku_lookahead_off i` is the other way round: a contradiction from placing `i`, then
+`sudoku_lookahead_off b3 -> 4` is the other way round: a contradiction from placing it, then
 continue with it marked off.
 
-When `sudoku_contra` alone closes the contradiction, `sudoku_lookahead! i` and
-`sudoku_lookahead_off! i` do it in one line.
+When `sudoku_contra` alone closes the contradiction, `sudoku_lookahead! b3 -> 4` and
+`sudoku_lookahead_off! b3 -> 4` do it in one line.
+
+All four also take the item as a term `i : Cell × Digit` counted from 0, as the lemmas use it:
+`sudoku_lookahead ((2, 1), 3)` is `sudoku_lookahead b3 -> 4`.
 
 `sudoku_start_none` starts a proof that there is no solution: the goal is a contradiction
 from the clues, closed by the same steps and `sudoku_contra`.
@@ -243,27 +249,56 @@ elab "sudoku_start_none" : tactic => do
   evalTactic (← `(tactic| refine ⟨.none, Sudoku.Contra.none_bits _ ?_ ?_ $hc ?_ ?_ ?_⟩))
   Sudoku.Tactic.solveNumberGoals
 
-/-- `sudoku_lookahead i` proves item `i : Cell × Digit` on. First goal: a contradiction
-(`Sudoku.Contra`) with `i` marked off. Second goal: the current goal with `i` placed (on, and
-the items it rules out off). Works in `Sudoku.Solving` and in
-`Sudoku.Contra` goals, so lookaheads can be nested. -/
-elab "sudoku_lookahead " i:term : tactic => do
-  evalTactic (← `(tactic| sudoku_normalize))
-  let thm := if (← Sudoku.Tactic.goalMarks).2 then ``Sudoku.Solving.lookahead_bits
-    else ``Sudoku.Contra.lookahead_bits
-  evalTactic (← `(tactic| refine $(mkIdent thm) $i ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_))
-  Sudoku.Tactic.solveNumberGoals
+/-- An item as the board labels it: the cell as column letter `a`–`i` and row `1`–`9`, then
+the digit `1`–`9`. `b3 -> 4` is digit 4 in row 3, column b: the item `((2, 1), 3)`. -/
+syntax sudokuItem := ident " -> " num
 
-/-- `sudoku_lookahead_off i` proves item `i : Cell × Digit` off. First goal: a contradiction
-(`Sudoku.Contra`) with `i` placed. Second goal: the current goal with `i` marked off.
-Works in `Sudoku.Solving` and in
-`Sudoku.Contra` goals. -/
-elab "sudoku_lookahead_off " i:term : tactic => do
+namespace Sudoku.Tactic
+
+/-- The item `((r, x), d)` (counted from 0) written as `b3 -> 4`. -/
+def itemTerm : TSyntax ``sudokuItem → TacticM Term
+  | `(sudokuItem| $c:ident -> $d:num) => do
+    let cs := c.getId.eraseMacroScopes.toString.toLower.toList
+    unless cs.length == 2 && 'a' ≤ cs[0]! && cs[0]! ≤ 'i' && '1' ≤ cs[1]! && cs[1]! ≤ '9' do
+      throwErrorAt c "expected a cell: column a–i then row 1–9, like `b3`"
+    unless 1 ≤ d.getNat && d.getNat ≤ 9 do throwErrorAt d "expected a digit 1–9"
+    let x := cs[0]!.toNat - 'a'.toNat
+    let r := cs[1]!.toNat - '1'.toNat
+    `((($(quote r), $(quote x)), $(quote (d.getNat - 1))))
+  | _ => throwUnsupportedSyntax
+
+/-- `sudoku_lookahead` (`off := false`) or `sudoku_lookahead_off` (`off := true`) on item `i`. -/
+def lookahead (off : Bool) (i : Term) : TacticM Unit := do
   evalTactic (← `(tactic| sudoku_normalize))
-  let thm := if (← Sudoku.Tactic.goalMarks).2 then ``Sudoku.Solving.lookahead_off_bits
-    else ``Sudoku.Contra.lookahead_off_bits
+  let thm := match (← goalMarks).2, off with
+    | true, false => ``Sudoku.Solving.lookahead_bits
+    | false, false => ``Sudoku.Contra.lookahead_bits
+    | true, true => ``Sudoku.Solving.lookahead_off_bits
+    | false, true => ``Sudoku.Contra.lookahead_off_bits
   evalTactic (← `(tactic| refine $(mkIdent thm) $i ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_))
-  Sudoku.Tactic.solveNumberGoals
+  solveNumberGoals
+
+end Sudoku.Tactic
+
+/-- `sudoku_lookahead b3 -> 4` proves digit 4 in cell b3 (column b, row 3). First goal: a
+contradiction (`Sudoku.Contra`) with that digit marked off. Second goal: the current goal with
+it placed (on, and the items it rules out off). Works in `Sudoku.Solving` and in
+`Sudoku.Contra` goals, so lookaheads can be nested. -/
+elab (priority := high) "sudoku_lookahead " i:sudokuItem : tactic => do
+  Sudoku.Tactic.lookahead false (← Sudoku.Tactic.itemTerm i)
+
+/-- `sudoku_lookahead i` with the item as a term `i : Cell × Digit`, counted from 0:
+`sudoku_lookahead ((2, 1), 3)` is `sudoku_lookahead b3 -> 4`. -/
+elab "sudoku_lookahead " i:term : tactic => Sudoku.Tactic.lookahead false i
+
+/-- `sudoku_lookahead_off b3 -> 4` proves digit 4 not in cell b3. First goal: a contradiction
+(`Sudoku.Contra`) with that digit placed. Second goal: the current goal with it marked off.
+Works in `Sudoku.Solving` and in `Sudoku.Contra` goals. -/
+elab (priority := high) "sudoku_lookahead_off " i:sudokuItem : tactic => do
+  Sudoku.Tactic.lookahead true (← Sudoku.Tactic.itemTerm i)
+
+/-- `sudoku_lookahead_off i` with the item as a term `i : Cell × Digit`, counted from 0. -/
+elab "sudoku_lookahead_off " i:term : tactic => Sudoku.Tactic.lookahead true i
 
 /-! ### Finding a contradiction -/
 
@@ -322,15 +357,23 @@ elab_rules : tactic
         `(Sudoku.Contra.peers_clash ($(n r₁), $(n x₁)) ($(n r₂), $(n x₂)) $(n d) ?_ ?_ ?_)
     evalTactic (← `(tactic| (refine $proof <;> decide +kernel)))
 
-/-- `sudoku_lookahead! i`: `sudoku_lookahead i`, closing the contradiction goal with
-`sudoku_contra` right away. Fails if `sudoku_contra` does. -/
-macro "sudoku_lookahead! " i:term : tactic =>
-  `(tactic| (sudoku_lookahead $i; sudoku_contra))
+/-- `sudoku_lookahead! b3 -> 4`: `sudoku_lookahead b3 -> 4`, closing the contradiction goal
+with `sudoku_contra` right away. Fails if `sudoku_contra` does. -/
+macro (priority := high) "sudoku_lookahead! " i:sudokuItem : tactic =>
+  `(tactic| (sudoku_lookahead $i:sudokuItem; sudoku_contra))
 
-/-- `sudoku_lookahead_off! i`: `sudoku_lookahead_off i`, closing the contradiction goal with
-`sudoku_contra` right away. Fails if `sudoku_contra` does. -/
+/-- `sudoku_lookahead! i` with the item as a term `i : Cell × Digit`, counted from 0. -/
+macro "sudoku_lookahead! " i:term : tactic =>
+  `(tactic| (sudoku_lookahead $i:term; sudoku_contra))
+
+/-- `sudoku_lookahead_off! b3 -> 4`: `sudoku_lookahead_off b3 -> 4`, closing the
+contradiction goal with `sudoku_contra` right away. Fails if `sudoku_contra` does. -/
+macro (priority := high) "sudoku_lookahead_off! " i:sudokuItem : tactic =>
+  `(tactic| (sudoku_lookahead_off $i:sudokuItem; sudoku_contra))
+
+/-- `sudoku_lookahead_off! i` with the item as a term `i : Cell × Digit`, counted from 0. -/
 macro "sudoku_lookahead_off! " i:term : tactic =>
-  `(tactic| (sudoku_lookahead_off $i; sudoku_contra))
+  `(tactic| (sudoku_lookahead_off $i:term; sudoku_contra))
 
 /-! ### Showing the board in the goal -/
 
