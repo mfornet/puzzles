@@ -9,19 +9,19 @@ import Puzzles.SudokuSolving
       sudoku_start
       sudoku_finish
 
-`sudoku_start` leaves the grid of the claim open, marks the clues and applies the cells step
-(`sudoku_cells`) and the peers step (`peer_elimination`); `sudoku_finish`
-reads the grid from the marks as a `Sudoku.grid "…"` literal. So the answer has the shape
-`#check_answer` requires, and a `def` that does not reach `sudoku_finish` does not compile.
+`sudoku_start` leaves the grid of the claim open and places every clue: the clue on, the
+other digits of its cell off, and its digit off in the other cells of its row, column and box.
+`sudoku_finish` reads the grid from the marks as a `Sudoku.grid "…"` literal. So the answer
+has the shape `#check_answer` requires, and a `def` that does not reach `sudoku_finish` does
+not compile.
 
 To prove an item `i` on, `sudoku_lookahead i` first asks for a contradiction from marking
-it off, then continues with it marked on. Both goals start with the cells and peers steps
-applied:
+it off, then continues with `i` placed (like a clue):
 
     sudoku_lookahead ((0, 0), 4)   -- digit 5 (digits are stored 0..8)
     · sudoku_contra
 
-`sudoku_lookahead_off i` is the other way round: a contradiction from marking `i` on, then
+`sudoku_lookahead_off i` is the other way round: a contradiction from placing `i`, then
 continue with it marked off.
 
 When `sudoku_contra` alone closes the contradiction, `sudoku_lookahead! i` and
@@ -32,9 +32,44 @@ from the clues, closed by the same steps and `sudoku_contra`.
 
 While solving, the goals `Sudoku.Solving c m f` and `Sudoku.Contra c m` are shown as the
 board of marks `m`.
+
+## Speed
+
+The marks are always two bitmasks (`Sudoku.Marks.ofBits on off`, shown as two big numbers).
+Starting, placing and marking off compute the new bitmasks with a few operations on numbers
+(`Sudoku.Marks.placeOn`, `placeOff`, `markOff`), which the kernel checks natively: a lookahead
+costs milliseconds, however long the solve. The tactics compute those numbers, and read the
+board for `sudoku_contra`, the goal display and the panel, directly from the literals, without
+compiling anything. The clues are read from their string once, as a number
+(`Sudoku.Clues.ofString_list`), and the goal keeps them as `Sudoku.Clues.ofNat n` from then on.
+`sudoku_finish` reads the final grid as a number too, and checks it on bitmasks: its items are
+the bits marked on, every other bit is off, and no item rules out another (one number operation
+per cell). Typical costs: `sudoku_start` and `sudoku_finish` about 50 ms, a lookahead with
+its contradiction under 10 ms. `sudoku_propagate` (also as
+`sudoku_cells` and `peer_elimination`) re-places every digit that is on, also with operations on
+numbers; placing makes it unnecessary in a normal solve. Only `sudoku_normalize`, needed after
+applying a step lemma on marks by hand (`apply Sudoku.Solving.cells`), reads the board item by
+item (about a second).
 -/
 
 open Lean Elab Tactic Meta
+
+namespace Sudoku.Tactic
+
+/-- The number `k` of a literal `(k : α)` (`OfNat.ofNat`) or a raw literal. -/
+def litNat? (e : Expr) : Option Nat :=
+  if e.isAppOfArity ``OfNat.ofNat 3 then (e.getArg! 1).rawNatLit? else e.rawNatLit?
+
+/-- `f m` for marks `m`: computed directly when `m` is `Marks.ofBits` on literals (the usual
+case), otherwise by compiling `fn m`, where `fn` is the constant of `f`. -/
+def evalMarks (fn : Name) (f : Sudoku.Marks → String) (m : Expr) : MetaM String := do
+  let m ← instantiateMVars m
+  if m.isAppOfArity ``Sudoku.Marks.ofBits 2 then
+    if let (some on, some off) := (litNat? (m.getArg! 0), litNat? (m.getArg! 1)) then
+      return f (Sudoku.Marks.ofBits on off)
+  Puzzles.Check.evalString (mkApp (mkConst fn) m)
+
+end Sudoku.Tactic
 
 /-- Replace the marks of a `Sudoku.Solving` or `Sudoku.Contra` goal by the same marks stored
 as bitmasks (`Sudoku.Marks.ofBits`), so that later steps start from a term that is cheap to
@@ -49,7 +84,7 @@ elab_rules : tactic
       | some ``Sudoku.Contra, 2 => pure (ty.getArg! 1, ``Sudoku.Contra.normalize)
       | _, _ => throwError "sudoku_normalize: not a `Sudoku.Solving` or `Sudoku.Contra` goal"
     if m.isAppOf ``Sudoku.Marks.ofBits then return
-    let s ← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.encode) m)
+    let s ← Sudoku.Tactic.evalMarks ``Sudoku.Marks.encode Sudoku.Marks.encode m
     let (on, off, _) := s.foldl (init := (0, 0, 1)) fun (on, off, b) ch =>
       match ch with
       | '1' => (on + b, off, 2 * b)
@@ -59,30 +94,122 @@ elab_rules : tactic
     evalTactic (← `(tactic| refine $lem $(Syntax.mkNumLit (toString on))
       $(Syntax.mkNumLit (toString off)) (by decide +kernel) ?_))
 
-/-- The cells step (`Sudoku.Solving.cells` or `Sudoku.Contra.cells`): in every cell with a
-digit marked on, mark the other digits off. Then `sudoku_normalize`. -/
-macro "sudoku_cells" : tactic =>
-  `(tactic| ((first | apply Sudoku.Solving.cells | apply Sudoku.Contra.cells); sudoku_normalize))
+namespace Sudoku.Tactic
 
-/-- The peers step (`Sudoku.Solving.peers` or `Sudoku.Contra.peers`): mark digit `d` off in
-every cell that has a peer (same row, column or box) with `d` marked on. Then
-`sudoku_normalize`. -/
-macro "peer_elimination" : tactic =>
-  `(tactic| ((first | apply Sudoku.Solving.peers | apply Sudoku.Contra.peers); sudoku_normalize))
+/-- The item `((r, x), d)` of a literal expression. -/
+def litItem? (e : Expr) : Option (Sudoku.Cell × Sudoku.Digit) := do
+  guard (e.isAppOfArity ``Prod.mk 4)
+  let k := e.getArg! 2
+  guard (k.isAppOfArity ``Prod.mk 4)
+  let r ← litNat? (k.getArg! 2)
+  let x ← litNat? (k.getArg! 3)
+  let d ← litNat? (e.getArg! 3)
+  guard (r < 9 && x < 9 && d < 9)
+  return ((Fin.ofNat 9 r, Fin.ofNat 9 x), Fin.ofNat 9 d)
+
+/-- The value of `e` when it is a placing step on literals, computed without compiling. -/
+def fastNat? (e : Expr) : Option Nat := do
+  guard (e.getAppNumArgs == 2)
+  let i ← litItem? (e.getArg! 0)
+  let v ← litNat? (e.getArg! 1)
+  match e.getAppFn.constName? with
+  | some ``Sudoku.Marks.placeOn => some (Sudoku.Marks.placeOn i v)
+  | some ``Sudoku.Marks.placeOff => some (Sudoku.Marks.placeOff i v)
+  | some ``Sudoku.Marks.markOff => some (Sudoku.Marks.markOff i v)
+  | _ => none
+
+/-- Close every goal `?n = e` with `?n` an unassigned number: evaluate `e` (compiled), set
+`?n` to the result, and check the equation with `decide +kernel`, where it costs a few
+operations on numbers. Drop the goals of the numbers themselves. -/
+def solveNumberGoals : TacticM Unit := do
+  let goals ← getGoals
+  -- Repeat: a number may only be computable once an earlier one is known.
+  let mut progress := true
+  while progress do
+    progress := false
+    for g in goals do
+      if ← g.isAssigned then continue
+      let ty ← instantiateMVars (← g.getType)
+      let some (_, lhs, rhs) := ty.eq? | continue
+      unless lhs.isMVar && !rhs.hasMVar do continue
+      if ← lhs.mvarId!.isAssigned then continue
+      let n ← match fastNat? rhs with
+        | some n => pure n
+        | none =>
+          let s ← Puzzles.Check.evalString (← mkAppM ``toString #[rhs])
+          let some n := s.toNat? | throwError "solveNumberGoals: not a number: {s}"
+          pure n
+      lhs.mvarId!.assign (mkNatLit n)
+      let gs ← Term.withSynthesize <| g.withContext do
+        setGoals [g]
+        evalTactic (← `(tactic| decide +kernel))
+        getGoals
+      unless gs.isEmpty do throwError "solveNumberGoals: goals left"
+      progress := true
+  setGoals (← goals.filterM fun g => return !(← g.isAssigned))
+
+/-- The string `s` of clues `c` defined as `Clues.ofString s` (possibly behind definitions,
+like a challenge's `clues`). -/
+partial def clueString (c : Expr) : MetaM String := do
+  let c ← instantiateMVars c
+  if c.isAppOfArity ``Sudoku.Clues.ofString 1 then
+    if let .lit (.strVal s) := c.appArg! then return s
+  let some c' ← unfoldDefinition? c
+    | throwError "the clues are not given as `Sudoku.Clues.ofString \"…\"`: {c}"
+  clueString c'
+
+/-- `s` as a list literal of characters, `['5', '3', …]`, built directly as an expression
+(elaborating the list syntax costs several milliseconds). -/
+def charListTerm (s : String) : TermElabM Term :=
+  Term.exprToSyntax (toExpr s.toList)
+
+/-- A proof of `c = Clues.ofNat n` for clues given as a string (`Clues.ofString_list`). -/
+def cluesEqTerm (c : Expr) : TermElabM Term := do
+  let s ← clueString c
+  let n := Syntax.mkNumLit (toString (Sudoku.Clues.listNat s.toList))
+  `(Sudoku.Clues.ofString_list _ $(← charListTerm s) $n rfl (by decide +kernel))
+
+/-- The marks of a `Solving` or `Contra` goal, and whether it is `Solving`. -/
+def goalMarks : TacticM (Expr × Bool) := do
+  let ty ← instantiateMVars (← getMainTarget)
+  match ty.getAppFn.constName?, ty.getAppNumArgs with
+  | some ``Sudoku.Solving, 3 => return (ty.getArg! 1, true)
+  | some ``Sudoku.Contra, 2 => return (ty.getArg! 1, false)
+  | _, _ => throwError "not a `Sudoku.Solving` or `Sudoku.Contra` goal"
+
+end Sudoku.Tactic
+
+/-- Place again every digit marked on, over the whole board: mark off the other digits of
+its cell, and its digit in the other cells of its row, column and box
+(`Sudoku.Solving.propagate_bits`). Placing already does this for the digit it places, so this
+is only needed after steps that mark digits on without placing them. -/
+elab "sudoku_propagate" : tactic => do
+  evalTactic (← `(tactic| sudoku_normalize))
+  let thm := if (← Sudoku.Tactic.goalMarks).2 then ``Sudoku.Solving.propagate_bits
+    else ``Sudoku.Contra.propagate_bits
+  evalTactic (← `(tactic| refine $(mkIdent thm) ?_ ?_ ?_ ?_ ?_))
+  Sudoku.Tactic.solveNumberGoals
+
+/-- The cells step: in every cell with a digit marked on, mark the other digits off. Done as
+`sudoku_propagate`, which also marks off peers. -/
+macro "sudoku_cells" : tactic => `(tactic| sudoku_propagate)
+
+/-- The peers step: mark digit `d` off in every cell that has a peer (same row, column or box)
+with `d` marked on. Done as `sudoku_propagate`, which also marks off the cell's other digits. -/
+macro "peer_elimination" : tactic => `(tactic| sudoku_propagate)
 
 /-- Turn the goal `Answer (Sudoku.puzzle c)` into `Sudoku.Solving c m ?sol`, with the
-clues marked in `m` and the cells and peers steps applied. -/
+clues placed in `m`. -/
 syntax (name := sudokuStart) "sudoku_start" : tactic
 
 elab_rules : tactic
   | `(tactic| sudoku_start) => do
-    evalTactic (← `(tactic| refine ⟨.unique ?sol, Sudoku.Solving.start ?_⟩))
+    let c := (← whnfR (← getMainTarget)).appArg!.appArg!
+    let hc ← Sudoku.Tactic.cluesEqTerm c
+    evalTactic (← `(tactic| refine ⟨.unique ?sol, Sudoku.Solving.start_bits _ ?_ ?_ $hc ?_ ?_ ?_⟩))
     -- `?sol` is filled in by `sudoku_finish`; hide it from the goal list.
     setGoals (← (← getGoals).filterM fun g => return (← g.getTag).eraseMacroScopes != `sol)
-    evalTactic (← `(tactic| apply Sudoku.Solving.clues))
-    evalTactic (← `(tactic| sudoku_normalize))
-    evalTactic (← `(tactic| sudoku_cells))
-    evalTactic (← `(tactic| peer_elimination))
+    Sudoku.Tactic.solveNumberGoals
 
 /-- Close `Sudoku.Solving c m ?sol` when every cell has a digit marked on: fill in `?sol`
 with the marked grid and check it with `decide +kernel`. -/
@@ -90,42 +217,53 @@ syntax (name := sudokuFinish) "sudoku_finish" : tactic
 
 elab_rules : tactic
   | `(tactic| sudoku_finish) => do
+    evalTactic (← `(tactic| sudoku_normalize))
     let ty ← instantiateMVars (← getMainTarget)
     let_expr Sudoku.Solving _ m _ := ty | throwError "sudoku_finish: not a `Sudoku.Solving` goal"
-    let s ← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.render) m)
+    let s ← Sudoku.Tactic.evalMarks ``Sudoku.Marks.render Sudoku.Marks.render m
     if s.contains '.' then
       throwError "sudoku_finish: the board is not complete yet:\n{s}"
     let lit := Syntax.mkStrLit s
-    evalTactic (← `(tactic| (refine Sudoku.Solving.finish (f := Sudoku.grid $lit) ?_ ?_
-                               <;> decide +kernel)))
+    let chars ← Sudoku.Tactic.charListTerm s
+    let n := Syntax.mkNumLit (toString (Sudoku.Clues.listNat s.toList))
+    -- After `sudoku_start` the clues are already a number; otherwise read them first.
+    unless (ty.getArg! 0).isAppOfArity ``Sudoku.Clues.ofNat 1 do
+      let hc ← Sudoku.Tactic.cluesEqTerm (ty.getArg! 0)
+      evalTactic (← `(tactic| refine Sudoku.Solving.ofNat_clues _ $hc ?_))
+    evalTactic (← `(tactic| refine Sudoku.Solving.finish_fast $lit $chars rfl $n _
+      (by decide +kernel) ?_ ?_ ?_ ?_))
+    Sudoku.Tactic.solveNumberGoals
+    evalTactic (← `(tactic| all_goals decide +kernel))
 
 /-- Start a proof that there is no solution: the goal is `Sudoku.Contra c m` with the clues
-marked in `m` and the cells and peers steps applied. -/
-macro "sudoku_start_none" : tactic =>
-  `(tactic| (
-    refine ⟨.none, Sudoku.Contra.none ?_⟩
-    apply Sudoku.Contra.clues
-    sudoku_normalize
-    sudoku_cells
-    peer_elimination))
+placed in `m`. -/
+elab "sudoku_start_none" : tactic => do
+  let c := (← whnfR (← getMainTarget)).appArg!.appArg!
+  let hc ← Sudoku.Tactic.cluesEqTerm c
+  evalTactic (← `(tactic| refine ⟨.none, Sudoku.Contra.none_bits _ ?_ ?_ $hc ?_ ?_ ?_⟩))
+  Sudoku.Tactic.solveNumberGoals
 
 /-- `sudoku_lookahead i` proves item `i : Cell × Digit` on. First goal: a contradiction
-(`Sudoku.Contra`) with `i` marked off. Second goal: the current goal with `i` marked on.
-Both goals start with the cells and peers steps applied. Works in `Sudoku.Solving` and in
+(`Sudoku.Contra`) with `i` marked off. Second goal: the current goal with `i` placed (on, and
+the items it rules out off). Works in `Sudoku.Solving` and in
 `Sudoku.Contra` goals, so lookaheads can be nested. -/
-macro "sudoku_lookahead " i:term : tactic =>
-  `(tactic| ((first
-    | refine Sudoku.Solving.lookahead $i ?_ ?_
-    | refine Sudoku.Contra.lookahead $i ?_ ?_) <;> (sudoku_cells; peer_elimination)))
+elab "sudoku_lookahead " i:term : tactic => do
+  evalTactic (← `(tactic| sudoku_normalize))
+  let thm := if (← Sudoku.Tactic.goalMarks).2 then ``Sudoku.Solving.lookahead_bits
+    else ``Sudoku.Contra.lookahead_bits
+  evalTactic (← `(tactic| refine $(mkIdent thm) $i ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_))
+  Sudoku.Tactic.solveNumberGoals
 
 /-- `sudoku_lookahead_off i` proves item `i : Cell × Digit` off. First goal: a contradiction
-(`Sudoku.Contra`) with `i` marked on. Second goal: the current goal with `i` marked off.
-Both goals start with the cells and peers steps applied. Works in `Sudoku.Solving` and in
+(`Sudoku.Contra`) with `i` placed. Second goal: the current goal with `i` marked off.
+Works in `Sudoku.Solving` and in
 `Sudoku.Contra` goals. -/
-macro "sudoku_lookahead_off " i:term : tactic =>
-  `(tactic| ((first
-    | refine Sudoku.Solving.lookahead_off $i ?_ ?_
-    | refine Sudoku.Contra.lookahead_off $i ?_ ?_) <;> (sudoku_cells; peer_elimination)))
+elab "sudoku_lookahead_off " i:term : tactic => do
+  evalTactic (← `(tactic| sudoku_normalize))
+  let thm := if (← Sudoku.Tactic.goalMarks).2 then ``Sudoku.Solving.lookahead_off_bits
+    else ``Sudoku.Contra.lookahead_off_bits
+  evalTactic (← `(tactic| refine $(mkIdent thm) $i ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_))
+  Sudoku.Tactic.solveNumberGoals
 
 /-! ### Finding a contradiction -/
 
@@ -171,7 +309,7 @@ elab_rules : tactic
   | `(tactic| sudoku_contra) => do
     let ty ← instantiateMVars (← getMainTarget)
     let_expr Sudoku.Contra _ m := ty | throwError "sudoku_contra: not a `Sudoku.Contra` goal"
-    let s ← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.encode) m)
+    let s ← Sudoku.Tactic.evalMarks ``Sudoku.Marks.encode Sudoku.Marks.encode m
     let n (k : Nat) : Term := Syntax.mkNumLit (toString k)
     let some rule := Sudoku.Tactic.findRule s.toList.toArray
       | throwError "sudoku_contra: no contradiction found"
@@ -214,7 +352,7 @@ syntax (name := sudokuBoard) "sudoku_board%" : term
 /-- The board of marks `m` under a heading; fails when `m` cannot be evaluated. -/
 def delabBoard (heading : String) (m : Expr) : DelabM Term := do
   guard (!m.hasFVar && !m.hasMVar)
-  let s ← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.board) m)
+  let s ← Sudoku.Tactic.evalMarks ``Sudoku.Marks.board Sudoku.Marks.board m
   return ⟨mkNode ``sudokuBoard #[Syntax.atom .none (heading ++ "\n" ++ s)]⟩
 
 /-- Show `Sudoku.Solving c m f` as the board of marks `m`. Falls back to the usual term

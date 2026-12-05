@@ -1,5 +1,6 @@
 import Puzzles.Check
 import Puzzles.SudokuSolving
+import Puzzles.SudokuTactics
 import ProofWidgets.Component.Panel.Basic
 import ProofWidgets.Component.OfRpcMethod
 import ProofWidgets.Component.HtmlDisplay
@@ -30,7 +31,7 @@ def solvingMarks (ty : Expr) : MetaM (Option String) := do
     | some ``Sudoku.Contra, 2 => pure (ty.getArg! 1)
     | _, _ => return none
   if m.hasFVar || m.hasMVar then return none
-  return some (← Puzzles.Check.evalString (mkApp (mkConst ``Sudoku.Marks.encode) m))
+  return some (← Sudoku.Tactic.evalMarks ``Sudoku.Marks.encode Sudoku.Marks.encode m)
 
 /-- A CSS style object. -/
 def style (kvs : List (String × String)) : Json :=

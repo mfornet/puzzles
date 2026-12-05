@@ -92,6 +92,71 @@ def Clues.ofString (s : String) : Clues := fun (r, col) =>
     if '1' ≤ ch ∧ ch ≤ '9' then some (Fin.ofNat 9 (ch.toNat - '1'.toNat)) else none
   | none => none
 
+/-! #### Clues packed in a number
+
+The kernel reads a string literal slowly (it rebuilds the list of characters on every read).
+`Clues.ofNat n` reads 4 bits per cell from a number instead, and `Clues.ofString_eq` turns
+`Clues.ofString s` into it with a single check that reads `s` once. -/
+
+/-- A character as 4 bits: `1`-`9` as `1`-`9`, anything else as `0`. -/
+def Clues.encodeChar (ch : Char) : Nat :=
+  if '1' ≤ ch ∧ ch ≤ '9' then ch.toNat - '1'.toNat + 1 else 0
+
+/-- Characters packed 4 bits each, the first in the lowest bits. -/
+def Clues.listNat : List Char → Nat
+  | [] => 0
+  | ch :: l => Clues.encodeChar ch + 16 * Clues.listNat l
+
+/-- Clues read from a number, 4 bits per cell in row-major order: `0` empty, `1`-`9` a digit. -/
+def Clues.ofNat (n : Nat) : Clues := fun k =>
+  let v := (n >>> (4 * (k.1.val * 9 + k.2.val))) % 16
+  if v = 0 then none else some (Fin.ofNat 9 (v - 1))
+
+theorem Clues.encodeChar_lt (ch : Char) : Clues.encodeChar ch < 16 := by
+  unfold Clues.encodeChar
+  split
+  · rename_i h
+    have : ch.toNat ≤ '9'.toNat := h.2
+    have h9 : '9'.toNat = 57 := rfl
+    have h1 : '1'.toNat = 49 := rfl
+    omega
+  · omega
+
+theorem Clues.listNat_shift (l : List Char) (i : Nat) :
+    (Clues.listNat l >>> (4 * i)) % 16 = (l[i]?.map Clues.encodeChar).getD 0 := by
+  induction l generalizing i with
+  | nil => simp [Clues.listNat]
+  | cons ch l ih =>
+    have := Clues.encodeChar_lt ch
+    cases i with
+    | zero => simp [Clues.listNat]; omega
+    | succ i =>
+      have h : Clues.listNat (ch :: l) >>> (4 * (i + 1)) = Clues.listNat l >>> (4 * i) := by
+        rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow,
+          show 4 * (i + 1) = 4 + 4 * i by omega, Nat.pow_add, ← Nat.div_div_eq_div_mul]
+        congr 1
+        simp only [Clues.listNat]
+        rw [show (2 : Nat) ^ 4 = 16 from rfl]
+        omega
+      simp [h, ih]
+
+theorem Clues.ofString_eq (s : String) (n : Nat) (h : n = Clues.listNat s.toList) :
+    Clues.ofString s = Clues.ofNat n := by
+  subst h
+  funext ⟨r, x⟩
+  simp only [Clues.ofString, Clues.ofNat, Clues.listNat_shift]
+  cases s.toList[r.val * 9 + x.val]? with
+  | none => simp
+  | some ch =>
+    simp only [Option.map_some, Option.getD_some, Clues.encodeChar]
+    split <;> simp
+
+/-- `Clues.ofString_eq`, reading the characters from a list literal `l`: the kernel checks
+`s = String.ofList l` (by `rfl`) cheaply, while decoding `s.toList` is slow. -/
+theorem Clues.ofString_list (s : String) (l : List Char) (n : Nat) (hs : s = String.ofList l)
+    (h : n = Clues.listNat l) : Clues.ofString s = Clues.ofNat n :=
+  Clues.ofString_eq s n (by rw [hs, String.toList_ofList]; exact h)
+
 /-- Render a full grid as 9 lines of digits. -/
 def render (s : Cell → Digit) : String :=
   "\n".intercalate <| (List.finRange 9).map fun r =>
