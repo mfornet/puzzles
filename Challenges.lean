@@ -4,3 +4,7 @@ import Challenges.Sudoku.S002
 import Challenges.Sudoku.S003
 import Challenges.Sudoku.S004
 import Challenges.Sudoku.S005
+import Challenges.Sudoku.S006
+import Challenges.Sudoku.S007
+import Challenges.Sudoku.S008
+import Challenges.Sudoku.S009
