@@ -25,13 +25,10 @@ def answer : Challenge := by
   sudoku_lookahead! a4 -> 9
   sudoku_lookahead! e6 -> 4
   sudoku_lookahead! e8 -> 5
-  sudoku_lookahead_off! f1 -> 3
-  sudoku_lookahead_off! f2 -> 3
-  sudoku_lookahead_off! f8 -> 7
-  sudoku_lookahead_off! f9 -> 7
-  sudoku_lookahead! e3 -> 8
   sudoku_lookahead! i8 -> 9
+  sudoku_lookahead_off! f8 -> 7
   sudoku_lookahead! f8 -> 1
+  sudoku_lookahead! e3 -> 8
   sudoku_lookahead! e7 -> 3
   sudoku_lookahead! d7 -> 9
   sudoku_lookahead! d9 -> 7
