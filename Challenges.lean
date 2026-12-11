@@ -39,3 +39,4 @@ import Challenges.KillerSudoku
 import Challenges.Kakuro
 import Challenges.Hashi
 import Challenges.Pipes
+import Challenges.Stitches
