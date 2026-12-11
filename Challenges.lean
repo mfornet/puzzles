@@ -49,3 +49,4 @@ import Challenges.Slant
 import Challenges.Shakashaka
 import Challenges.Dominosa
 import Challenges.StarBattle
+import Challenges.Norinori
