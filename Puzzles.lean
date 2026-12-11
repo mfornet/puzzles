@@ -30,6 +30,7 @@ import «Puzzles».Renzoku
 import «Puzzles».Skyscrapers
 import «Puzzles».Hitori
 import «Puzzles».Kurodoko
+import «Puzzles».Heyawake
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
