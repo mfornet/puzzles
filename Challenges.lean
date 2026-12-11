@@ -34,3 +34,4 @@ import Challenges.Shingoki
 import Challenges.Nurikabe
 import Challenges.YinYang
 import Challenges.Tapa
+import Challenges.JigsawSudoku
