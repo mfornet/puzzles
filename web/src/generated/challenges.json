@@ -1,0 +1,182 @@
+[
+ {
+  "id": "B001",
+  "title": "Binairo+ 001: a 6×6 easy one",
+  "description": "From puzzle-binairo.com (6x6 Easy Binairo+, task `0a11h1j1h01a0|d8a26n3b3b1a1e`). One solution. `1` is black, `0` white; `=` joins cells of the same color, `x` cells of different colors (see `Puzzles.Binairo.Basic` for the rules and the picture format).",
+  "puzzle": {
+   "game": "binairo",
+   "rows": 6,
+   "cols": 6,
+   "spec": "|0 . 1 1 .x.\n|        x\n|.x. . . . .\n|  x\n|1 . . . . .\n|\n|. . . . . 1\n|        =\n|. . . . .=.\n|  =\n|.=. 0 1 . 0\n",
+   "meta": {
+    "name": "B001: a 6×6 easy one",
+    "source": "Challenges/Binairo/B001.lean"
+   }
+  }
+ },
+ {
+  "id": "B002",
+  "title": "Binairo+ 002: a 6×6 hard one",
+  "description": "From puzzle-binairo.com (6x6 Hard Binairo+, task `l00b0111b10l|1g4k6g1a1e`). One solution. Few givens: the signs do most of the work.",
+  "puzzle": {
+   "game": "binairo",
+   "rows": 6,
+   "cols": 6,
+   "spec": "|.=. . . . .\n|\n|. . .=. . .\n|    =\n|0 0 . . 0 1\n|\n|1 1 . . 1 0\n|    x\n|. . . . .=.\n|\n|.=. . . . .\n",
+   "meta": {
+    "name": "B002: a 6×6 hard one",
+    "source": "Challenges/Binairo/B002.lean"
+   }
+  }
+ },
+ {
+  "id": "B003",
+  "title": "Binairo+ 003: an 8×8 easy one",
+  "description": "From puzzle-binairo.com (8x8 Easy Binairo+, task `b1b0b1f10f1a0d1b1d0a0f01f1b0b1b|2e2j1c1d1a1e6b3d2a1d3d3a2e2a`). One solution.",
+  "puzzle": {
+   "game": "binairo",
+   "rows": 8,
+   "cols": 8,
+   "spec": "|.x. 1 . . 0 .x.\n|\n|1 . . . . . . 1\n|\n|0 .=. . . .=. 1\n|\n|. 0 .=. .=. 1 .\n|\n|. 1 . . . . 0 .\n|    x     =\n|0 . .x. .=. . 0\n|\n|1 . . . . . . 1\n|  =         =\n|.x. 0 . . 1 .x.\n",
+   "meta": {
+    "name": "B003: an 8×8 easy one",
+    "source": "Challenges/Binairo/B003.lean"
+   }
+  }
+ },
+ {
+  "id": "S001",
+  "title": "Sudoku 001: every cell is given",
+  "description": "",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "534678912672195348198342567859761423426853791713924856961537284287419635345286179",
+   "meta": {
+    "name": "S001: every cell is given",
+    "source": "Challenges/Sudoku/S001.lean"
+   }
+  }
+ },
+ {
+  "id": "S002",
+  "title": "Sudoku 002: every cell is given, but something is off",
+  "description": "",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "534678912672195348198342567859761423426853791713924856961537284287419635345286177",
+   "meta": {
+    "name": "S002: every cell is given, but something is off",
+    "source": "Challenges/Sudoku/S002.lean"
+   }
+  }
+ },
+ {
+  "id": "S003",
+  "title": "Sudoku 003: four cells are missing",
+  "description": "",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "534678912672195348198342567859761423426853791713924856961.3728.287.1963.345286179",
+   "meta": {
+    "name": "S003: four cells are missing",
+    "source": "Challenges/Sudoku/S003.lean"
+   }
+  }
+ },
+ {
+  "id": "S004",
+  "title": "Sudoku 004: one cell is missing",
+  "description": "",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": ".34678912672195348198342567859761423426853791713924856961537284287419635345286179",
+   "meta": {
+    "name": "S004: one cell is missing",
+    "source": "Challenges/Sudoku/S004.lean"
+   }
+  }
+ },
+ {
+  "id": "S005",
+  "title": "Sudoku 005: an easy one",
+  "description": "A real puzzle: 36 clues and one solution, which can be found by filling in, again and again, a cell that has only one digit left.",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": ".982.3.1...5..784..71...3...127.........3.....37.2...81..972..37...16924..93.8.51",
+   "meta": {
+    "name": "S005: an easy one",
+    "source": "Challenges/Sudoku/S005.lean"
+   }
+  }
+ },
+ {
+  "id": "S006",
+  "title": "Sudoku 006: a very hard one",
+  "description": "Arto Inkala's 2012 puzzle, widely reported as \"the world's hardest sudoku\": 21 clues and one solution. Filling in cells with only one digit left gets nowhere here; expect deep lookaheads.",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4..",
+   "meta": {
+    "name": "S006: a very hard one",
+    "source": "Challenges/Sudoku/S006.lean"
+   }
+  }
+ },
+ {
+  "id": "S007",
+  "title": "Sudoku 007: an easy one",
+  "description": "34 clues and one solution. Filling in, again and again, a cell that has only one digit left solves it.",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": ".8..9541...18...59.95....62.7...49......7....3.96.2...1.84..7.596475..31....1....",
+   "meta": {
+    "name": "S007: an easy one",
+    "source": "Challenges/Sudoku/S007.lean"
+   }
+  }
+ },
+ {
+  "id": "S008",
+  "title": "Sudoku 008: a medium one",
+  "description": "28 clues and one solution. Cells with one digit left are not enough: you also need digits that have only one place left in a row, column or box.",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "..5.1.9..2...7.5.4..4....32.1862...7...89..5....1..896.....47...3.2...8.....6....",
+   "meta": {
+    "name": "S008: a medium one",
+    "source": "Challenges/Sudoku/S008.lean"
+   }
+  }
+ },
+ {
+  "id": "S009",
+  "title": "Sudoku 009: a hard one",
+  "description": "25 clues and one solution. Single digits and single places are not enough: at some point a digit is confined to one line of a box, or two cells share the same two digits, and ruling that out takes a lookahead with more than one step.",
+  "puzzle": {
+   "game": "sudoku",
+   "rows": 9,
+   "cols": 9,
+   "spec": "...4.....36...1..5....953....4............9.779..1.482..7..2.1..4...6.....2.8.7..",
+   "meta": {
+    "name": "S009: a hard one",
+    "source": "Challenges/Sudoku/S009.lean"
+   }
+  }
+ }
+]

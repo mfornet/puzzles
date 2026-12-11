@@ -1,0 +1,190 @@
+:root {
+  --font: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --bg: #0b0e12;
+  --bg2: #10141a;
+  --panel: #131820;
+  --line: #222a35;
+  --line2: #2e3845;
+  --text: #d5dce5;
+  --dim: #7b8796;
+  --faint: #4a5462;
+  --accent: #5ec8f2;
+  --ok: #4fd18b;
+  --bad: #ff6b6b;
+  --warn: #e8c547;
+  --focus: #b48cff;
+  --by-user: #d5dce5;
+  --by-auto-close: #ff8a7a;
+  --by-auto-finish: #4fd18b;
+  --by-forced-moves: #b48cff;
+  --cell: #161c25;
+  --cell-hi: #1d2530;
+  --given: #e9eef4;
+  --board: #212a36;
+  --black: #050608;
+  --black-edge: #8a96a6;
+  --white: #f1f4f8;
+  --white-edge: #f1f4f8;
+  color-scheme: dark;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root.light {
+  --bg: #f4f1ea;
+  --bg2: #ece8df;
+  --panel: #fbf9f5;
+  --line: #ddd6c8;
+  --line2: #c9c0ae;
+  --text: #22262b;
+  --dim: #6b7178;
+  --faint: #a8a294;
+  --accent: #0a7fb0;
+  --ok: #188a4f;
+  --bad: #d23b3b;
+  --warn: #a07a00;
+  --focus: #7445d6;
+  --by-user: #22262b;
+  --by-auto-close: #c4483a;
+  --by-auto-finish: #188a4f;
+  --by-forced-moves: #7445d6;
+  --cell: #fffdf8;
+  --cell-hi: #f1ece1;
+  --given: #111;
+  --board: #ece8df;
+  --black: #1d2126;
+  --black-edge: #1d2126;
+  --white: #fffdf8;
+  --white-edge: #8b857a;
+  color-scheme: light;
+}
+
+[data-game='binairo'] {
+  --accent: #f2b84b;
+}
+:root.light [data-game='binairo'] {
+  --accent: #a86b00;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+#app {
+  min-height: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: var(--bg2);
+  border: 1px solid var(--line2);
+  border-radius: 3px;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: border-color 80ms, background 80ms;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+button.ghost:hover:not(:disabled) {
+  border-color: var(--line2);
+}
+input,
+select,
+textarea {
+  background: var(--bg);
+  border: 1px solid var(--line2);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+.dim {
+  color: var(--dim);
+}
+.faint {
+  color: var(--faint);
+}
+.ok {
+  color: var(--ok);
+}
+.bad {
+  color: var(--bad);
+}
+.warn {
+  color: var(--warn);
+}
+.kbd {
+  border: 1px solid var(--line2);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.pill {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

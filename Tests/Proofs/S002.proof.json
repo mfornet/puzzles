@@ -1,0 +1,1 @@
+{"version":1,"puzzle":{"game":"sudoku","rows":9,"cols":9,"spec":"534678912672195348198342567859761423426853791713924856961537284287419635345286177","meta":{"name":"S002: every cell is given, but something is off","source":"Challenges/Sudoku/S002.lean"}},"claim":{"kind":"empty","grids":[]},"tree":{"contra":{"rule":"overlap","args":[2,8,7]},"by":"auto-close"}}

@@ -15,3 +15,6 @@ import «Puzzles».Lookahead.Widget
 -- Games.
 import «Puzzles».Sudoku
 import «Puzzles».Binairo
+-- Proofs made in the web app: the proof tree, and `#check_proof`.
+import «Puzzles».Proof.Tree
+import «Puzzles».Proof.Check
