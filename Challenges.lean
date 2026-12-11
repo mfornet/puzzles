@@ -17,3 +17,4 @@ import Challenges.Mosaic
 import Challenges.Minesweeper
 import Challenges.LightUp
 import Challenges.BinairoClassic
+import Challenges.Kakurasu
