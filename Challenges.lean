@@ -19,3 +19,4 @@ import Challenges.LightUp
 import Challenges.BinairoClassic
 import Challenges.Kakurasu
 import Challenges.Nonograms
+import Challenges.Futoshiki
