@@ -11,7 +11,7 @@ Thoughts to implement in some order:
 - Implement some of the puzzles from this page: https://www.puzzle-loop.com/
 - Implement Murdoku
 
-- Can we generalize lookahead for every game (will be relevant when we add a new game). I guess the board we will only be able to do it if the Image is Bool.
+- ~~Can we generalize lookahead for every game~~ Done in `Puzzles/Lookahead/`: a game gives its boolean form (`Lookahead.Rules`) and a `Lookahead.Tactic.Game`, then `register_lookahead_game`. Used by Sudoku (items `(cell, digit)`) and Binairo+ (items = cells).
 
 ## Long term
 

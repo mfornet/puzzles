@@ -1,5 +1,5 @@
 module
-public import Puzzles.Sudoku
+public import Puzzles.Sudoku.Basic
 public import Puzzles.ExactCover
 public import Puzzles.Embedding
 public import Mathlib.Tactic.DeriveFintype

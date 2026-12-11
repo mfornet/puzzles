@@ -48,13 +48,13 @@ def answer : Challenge := by
   sudoku_start
   sudoku_finish
 
--- The goal shows the board: decided cells as their digit, the empty cell as notes.
+-- The goal shows the board: decided cells as their digit, the empty cell as notes, with `·`
+-- for the digits the clues rule out.
 /--
-trace: f : Cell → Digit
-⊢ sudoku
-    123         ┃             ┃
-    456  3   4  ┃  6   7   8  ┃  9   1   2
-    789         ┃             ┃
+trace: ⊢ sudoku
+    ···         ┃             ┃
+    ·5·  3   4  ┃  6   7   8  ┃  9   1   2
+    ···         ┃             ┃
                 ┃             ┃
                 ┃             ┃
      6   7   2  ┃  1   9   5  ┃  3   4   8
@@ -88,10 +88,12 @@ trace: f : Cell → Digit
      3   4   5  ┃  2   8   6  ┃  1   7   9
                 ┃             ┃
 -/
-#guard_msgs (trace, drop warning) in
-example (f : Cell → Digit) : Solving clues (markCells (markClues clues Marks.empty)) f := by
+#guard_msgs (trace) in
+example : Challenge := by
+  sudoku_start
   trace_state
-  sorry
+  lookahead! a1 -> 5
+  sudoku_finish
 
 end Tests.Solving.S004
 
@@ -120,7 +122,7 @@ example : Challenge := by
   sudoku_finish
 
 -- Placing 5 in a1 is no contradiction, so `sudoku_lookahead_off!` fails.
-/-- error: sudoku_contra: no contradiction found -/
+/-- error: contra: no contradiction found -/
 #guard_msgs in
 example : Challenge := by
   sudoku_start
@@ -157,31 +159,73 @@ unique solution:
 #guard_msgs in
 #check_answer solved : Challenge using Sudoku.grid
 
-/-- The marks after the clues and cells steps. -/
-abbrev known : Marks := markCells (markClues clues Marks.empty)
-
--- Each contradiction rule, with (0, 0) marked off for 5.
-example : Contra clues (known.mark ((0, 0), 4) false) := Contra.row_missing 0 4 (by decide +kernel)
-example : Contra clues (known.mark ((0, 0), 4) false) := Contra.col_missing 0 4 (by decide +kernel)
-example : Contra clues (known.mark ((0, 0), 4) false) := Contra.box_missing 0 4 (by decide +kernel)
--- … and with (0, 0) marked on for 3, which clashes with the 3 at (0, 1).
-example : Contra clues (known.mark ((0, 0), 2) true) :=
-  Contra.peers_clash (0, 0) (0, 1) 2 (by decide) (by decide +kernel) (by decide +kernel)
--- … and with every digit of (0, 0) off.
-example : Contra clues (markCells (known.mark ((0, 0), 2) true)) := by
-  sudoku_contra
-
--- A lookahead inside a lookahead.
-def solvedNested : Challenge := by
+-- Each contradiction rule as a lemma, with a1 ruled out for 5 …
+example : Challenge := by
   sudoku_start
-  sudoku_lookahead ((0, 0), 4)
-  · sudoku_contra
+  lookahead a1 -> 5
+  · exact Contra.row_missing 0 4 (by decide +kernel)
   sudoku_finish
 
-/-- error: sudoku_contra: no contradiction found -/
+example : Challenge := by
+  sudoku_start
+  lookahead a1 -> 5
+  · exact Contra.col_missing 0 4 (by decide +kernel)
+  sudoku_finish
+
+example : Challenge := by
+  sudoku_start
+  lookahead a1 -> 5
+  · exact Contra.box_missing 0 4 (by decide +kernel)
+  sudoku_finish
+
+-- … where a1 has no digit left either …
+example : Challenge := by
+  sudoku_start
+  lookahead a1 -> 5
+  · exact Contra.no_digit (0, 0) (by decide +kernel)
+  sudoku_finish
+
+-- … and with 3 placed in a1, which clashes with the 3 in b1: both are on, and placing marked
+-- the 3 of b1 off too.
+example : Challenge := by
+  sudoku_start
+  lookahead_off a1 -> 3
+  · exact Contra.peers_clash (0, 0) (0, 1) 2 (by decide) (by decide +kernel) (by decide +kernel)
+  lookahead! a1 -> 5
+  sudoku_finish
+
+example : Challenge := by
+  sudoku_start
+  lookahead_off a1 -> 3
+  · exact Lookahead.Contra.overlap ((0, 1), 2) (by decide +kernel) (by decide +kernel)
+  lookahead! a1 -> 5
+  sudoku_finish
+
+-- A lookahead inside a lookahead: with 5 ruled out of a1, 4 is not in a1 either (it clashes
+-- with the 4 in c1), and then row 1 has no place for a 5.
+def solvedNested : Challenge := by
+  sudoku_start
+  lookahead a1 -> 5
+  · lookahead_off a1 -> 4
+    · contra
+    contra
+  sudoku_finish
+
+-- The game-independent names work as well as the `sudoku_` ones.
+example : Challenge := by
+  sudoku_start
+  lookahead_off! a1 -> 3
+  lookahead! a1 -> 5
+  sudoku_finish
+
+-- Outside a lookahead goal, the tactics say so.
+/--
+error: not a lookahead goal of a known game (`Lookahead.Solving R on off G` or `Lookahead.Contra R on off`, with the rules `R` of a game registered with `register_lookahead_game`):
+  Challenge
+-/
 #guard_msgs in
-example : Contra clues known := by
-  sudoku_contra
+example : Challenge := by
+  lookahead! a1 -> 5
 
 end Tests.Solving.S004
 
