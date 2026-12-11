@@ -47,6 +47,10 @@ Numbers above 9 use `Picture.number?` (`a` = 10, `b` = 11, …) or two-character
 in the module doc. Clues outside the grid (row and column totals) can be an extra line and an
 extra column of the picture, or separate lines: choose what reads best and document it.
 
+`decide_picture` rewrites every `Picture.lines "…"` of the goal, so a builder must not put the
+picture inside a proof: build `⟨(d - 1) % n, Nat.mod_lt _ h⟩ : Fin n` in a separate function of
+the number read (`ofNumber (m : Nat) : Fin n`), not inline where `m` mentions the picture.
+
 The kernel decides `Valid` on 15×15 grids within a few seconds: keep the checks direct (no
 search, no quantifying over functions or subsets), and check the tests' timings.
 
