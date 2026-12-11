@@ -37,6 +37,7 @@ import «Puzzles».Thermometers
 import «Puzzles».Aquarium
 import «Puzzles».Masyu
 import «Puzzles».Shingoki
+import «Puzzles».Nurikabe
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check

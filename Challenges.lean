@@ -31,3 +31,4 @@ import Challenges.Thermometers
 import Challenges.Aquarium
 import Challenges.Masyu
 import Challenges.Shingoki
+import Challenges.Nurikabe
