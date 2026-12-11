@@ -32,6 +32,7 @@ import «Puzzles».Hitori
 import «Puzzles».Kurodoko
 import «Puzzles».Heyawake
 import «Puzzles».Tents
+import «Puzzles».Battleships
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check

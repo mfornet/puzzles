@@ -26,3 +26,4 @@ import Challenges.Hitori
 import Challenges.Kurodoko
 import Challenges.Heyawake
 import Challenges.Tents
+import Challenges.Battleships
