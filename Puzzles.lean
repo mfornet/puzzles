@@ -22,6 +22,7 @@ import «Puzzles».Slitherlink
 import «Puzzles».Mosaic
 import «Puzzles».Minesweeper
 import «Puzzles».LightUp
+import «Puzzles».BinairoClassic
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
