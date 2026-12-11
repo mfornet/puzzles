@@ -59,3 +59,4 @@ import Challenges.StarBattle
 import Challenges.Norinori
 import Challenges.LITS
 import Challenges.WordSearch
+import Challenges.Boggle
