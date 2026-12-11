@@ -13,3 +13,4 @@ import Challenges.Binairo.B002
 import Challenges.Binairo.B003
 -- One module per game below, each importing its challenges.
 import Challenges.Slitherlink
+import Challenges.Mosaic
