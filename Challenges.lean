@@ -15,3 +15,4 @@ import Challenges.Binairo.B003
 import Challenges.Slitherlink
 import Challenges.Mosaic
 import Challenges.Minesweeper
+import Challenges.LightUp
