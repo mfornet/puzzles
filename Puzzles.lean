@@ -54,6 +54,7 @@ import «Puzzles».Chess
 import «Puzzles».Slant
 import «Puzzles».Shakashaka
 import «Puzzles».Dominosa
+import «Puzzles».StarBattle
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
