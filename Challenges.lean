@@ -45,3 +45,4 @@ import Challenges.SquareJam
 import Challenges.Galaxies
 import Challenges.Lollipops
 import Challenges.Chess
+import Challenges.Slant
