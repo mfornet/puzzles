@@ -28,3 +28,4 @@ import Challenges.Heyawake
 import Challenges.Tents
 import Challenges.Battleships
 import Challenges.Thermometers
+import Challenges.Aquarium

@@ -34,6 +34,7 @@ import «Puzzles».Heyawake
 import «Puzzles».Tents
 import «Puzzles».Battleships
 import «Puzzles».Thermometers
+import «Puzzles».Aquarium
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
