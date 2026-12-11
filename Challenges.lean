@@ -23,3 +23,4 @@ import Challenges.Futoshiki
 import Challenges.Renzoku
 import Challenges.Skyscrapers
 import Challenges.Hitori
+import Challenges.Kurodoko
