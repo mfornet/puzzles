@@ -33,3 +33,4 @@ import Challenges.Masyu
 import Challenges.Shingoki
 import Challenges.Nurikabe
 import Challenges.YinYang
+import Challenges.Tapa
