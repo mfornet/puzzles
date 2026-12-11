@@ -38,3 +38,4 @@ import Challenges.JigsawSudoku
 import Challenges.KillerSudoku
 import Challenges.Kakuro
 import Challenges.Hashi
+import Challenges.Pipes
