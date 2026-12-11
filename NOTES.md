@@ -8,7 +8,7 @@ Thoughts to implement in some order:
 
 ## Other puzzles
 
-- Implement some of the puzzles from this page: https://www.puzzle-loop.com/
+- ~~Implement some of the puzzles from this page: https://www.puzzle-loop.com/~~ Done: every game of the site and its sister sites (but the Boggle word game) is in `Puzzles/`, with challenges; see the README.
 - Implement Murdoku
 
 - ~~Can we generalize lookahead for every game~~ Done in `Puzzles/Lookahead/`: a game gives its boolean form (`Lookahead.Rules`) and a `Lookahead.Tactic.Game`, then `register_lookahead_game`. Used by Sudoku (items `(cell, digit)`) and Binairo+ (items = cells).
