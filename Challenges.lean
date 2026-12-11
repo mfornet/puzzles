@@ -37,3 +37,4 @@ import Challenges.Tapa
 import Challenges.JigsawSudoku
 import Challenges.KillerSudoku
 import Challenges.Kakuro
+import Challenges.Hashi
