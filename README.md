@@ -51,7 +51,7 @@ the challenges in `Challenges/<Lean namespace>/`.
 | Square Jam | `SquareJam` | SJ001–SJ010 (10) | 6×6 to 12×12 |
 | Star Battle | `StarBattle` | SB001–SB010 (10) | 5×5 to 10×10 |
 | Stitches | `Stitches` | ST001–ST010 (10) | 5×5 to 10×10 |
-| Sudoku | `Sudoku` | S001–S009 (9) | 9×9 |
+| Sudoku | `Sudoku` | S001–S010 (10) | 9×9 |
 | Tapa | `Tapa` | TA001–TA010 (10) | 6×6 to 12×12 |
 | Tents | `Tents` | TE001–TE010 (10) | 6×6 to 15×15 |
 | Thermometers | `Thermometers` | TH001–TH010 (10) | 4×4 to 10×10 |

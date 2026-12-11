@@ -8,6 +8,7 @@ import Challenges.Sudoku.S006
 import Challenges.Sudoku.S007
 import Challenges.Sudoku.S008
 import Challenges.Sudoku.S009
+import Challenges.Sudoku.S010
 import Challenges.Binairo.B001
 import Challenges.Binairo.B002
 import Challenges.Binairo.B003
