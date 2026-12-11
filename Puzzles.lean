@@ -53,6 +53,7 @@ import «Puzzles».Lollipops
 import «Puzzles».Chess
 import «Puzzles».Slant
 import «Puzzles».Shakashaka
+import «Puzzles».Dominosa
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check

@@ -47,3 +47,4 @@ import Challenges.Lollipops
 import Challenges.Chess
 import Challenges.Slant
 import Challenges.Shakashaka
+import Challenges.Dominosa
