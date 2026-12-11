@@ -18,3 +18,4 @@ import Challenges.Minesweeper
 import Challenges.LightUp
 import Challenges.BinairoClassic
 import Challenges.Kakurasu
+import Challenges.Nonograms

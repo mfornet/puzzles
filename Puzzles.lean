@@ -24,6 +24,7 @@ import «Puzzles».Minesweeper
 import «Puzzles».LightUp
 import «Puzzles».BinairoClassic
 import «Puzzles».Kakurasu
+import «Puzzles».Nonograms
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
