@@ -22,3 +22,4 @@ import Challenges.Nonograms
 import Challenges.Futoshiki
 import Challenges.Renzoku
 import Challenges.Skyscrapers
+import Challenges.Hitori
