@@ -7,8 +7,11 @@ import «Puzzles».EncodeAttr
 import «Puzzles».Embedding
 import «Puzzles».ExactCover
 import «Puzzles».OneHot
+import «Puzzles».Packed
+-- Shared by every game: solving by lookahead, its tactics and board panels.
+import «Puzzles».Lookahead.Basic
+import «Puzzles».Lookahead.Tactic
+import «Puzzles».Lookahead.Widget
+-- Games.
 import «Puzzles».Sudoku
-import «Puzzles».SudokuExactCover
-import «Puzzles».SudokuSolving
-import «Puzzles».SudokuTactics
-import «Puzzles».SudokuWidget
+import «Puzzles».Binairo

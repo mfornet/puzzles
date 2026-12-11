@@ -12,7 +12,8 @@ accepts `answer` when
 2. it depends on no axioms beyond `propext`, `Classical.choice` and `Quot.sound`
    (this rejects `sorry` and `native_decide`);
 3. its value is written as `{ claim := …, holds := … }` where every assignment in the claim
-   is a literal: one of the builders listed after `using` applied to literals only.
+   is a literal: one of the builders listed after `using` applied to literals only (strings,
+   or natural number numerals such as the size of a board).
    This keeps the answer explicit: the claim cannot be computed by a solver.
 
 It then shows the claim. The claim is evaluated from the checked expression, not from
@@ -25,13 +26,21 @@ namespace Puzzles.Check
 
 def allowedAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
+/-- A literal: a raw literal, or a natural number numeral `(n : Nat)` (such as the size of a
+board, an implicit argument of some builders). -/
+def isLiteral (e : Expr) : Bool :=
+  let e := e.consumeMData
+  e.isLit || (e.isAppOfArity ``OfNat.ofNat 3 && (e.getArg! 0).isConstOf ``Nat &&
+    (e.getArg! 1).isRawNatLit &&
+    (e.getArg! 2).isAppOfArity ``instOfNatNat 1 && (e.getArg! 2).appArg! == e.getArg! 1)
+
 /-- `e` must be one of `builders` applied to literals only. -/
 def checkLiteral (builders : Array Name) (e : Expr) : MetaM Unit := do
   let e := e.consumeMData
   let isBuilder := match e.getAppFn with
     | .const n _ => builders.contains n
     | _ => false
-  unless isBuilder && e.getAppArgs.all (·.consumeMData.isLit) do
+  unless isBuilder && e.getAppArgs.all isLiteral do
     throwError "every assignment in the claim must be a literal: one of {builders.toList} \
       applied to literals only, but got{indentExpr e}"
 
