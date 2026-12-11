@@ -30,3 +30,4 @@ import Challenges.Battleships
 import Challenges.Thermometers
 import Challenges.Aquarium
 import Challenges.Masyu
+import Challenges.Shingoki
