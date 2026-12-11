@@ -48,6 +48,7 @@ import «Puzzles».Pipes
 import «Puzzles».Stitches
 import «Puzzles».Shikaku
 import «Puzzles».SquareJam
+import «Puzzles».Galaxies
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check

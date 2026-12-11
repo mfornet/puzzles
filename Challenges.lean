@@ -42,3 +42,4 @@ import Challenges.Pipes
 import Challenges.Stitches
 import Challenges.Shikaku
 import Challenges.SquareJam
+import Challenges.Galaxies
