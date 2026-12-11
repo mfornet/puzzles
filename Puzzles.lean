@@ -15,6 +15,10 @@ import «Puzzles».Lookahead.Widget
 -- Games.
 import «Puzzles».Sudoku
 import «Puzzles».Binairo
+-- Games from puzzle-loop.com and its sister sites: the rules, with challenges in `Challenges/`.
+import «Puzzles».Grid
+import «Puzzles».GridTactic
+import «Puzzles».Slitherlink
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
