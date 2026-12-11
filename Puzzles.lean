@@ -57,6 +57,7 @@ import «Puzzles».Dominosa
 import «Puzzles».StarBattle
 import «Puzzles».Norinori
 import «Puzzles».LITS
+import «Puzzles».WordSearch
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
