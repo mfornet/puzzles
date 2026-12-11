@@ -26,6 +26,7 @@ import «Puzzles».BinairoClassic
 import «Puzzles».Kakurasu
 import «Puzzles».Nonograms
 import «Puzzles».Futoshiki
+import «Puzzles».Renzoku
 -- Proofs made in the web app: the proof tree, and `#check_proof`.
 import «Puzzles».Proof.Tree
 import «Puzzles».Proof.Check
