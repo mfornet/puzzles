@@ -11,6 +11,13 @@ import Challenges.Sudoku.S009
 import Challenges.Binairo.B001
 import Challenges.Binairo.B002
 import Challenges.Binairo.B003
+import Challenges.Binairo.B004
+import Challenges.Binairo.B005
+import Challenges.Binairo.B006
+import Challenges.Binairo.B007
+import Challenges.Binairo.B008
+import Challenges.Binairo.B009
+import Challenges.Binairo.B010
 -- One module per game below, each importing its challenges.
 import Challenges.Slitherlink
 import Challenges.Mosaic
