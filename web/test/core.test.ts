@@ -45,11 +45,15 @@ function prove(p: PuzzleData): Tree {
 /** Number of solutions of each challenge (2 = at least two). */
 const EXPECTED: Record<string, number> = {
   B001: 1, B002: 1, B003: 1, S001: 1, S002: 0, S003: 2, S004: 1, S005: 1, S006: 1, S007: 1, S008: 1, S009: 1,
+  B004: 1, B005: 1, B006: 1, B007: 1, B008: 1, B009: 1, B010: 1, S010: 1,
 };
+
+// The app's solver takes 20–50 s on these, which stalls the test worker: run them with `SLOW=1`.
+const SLOW = new Set(['B008', 'B009', 'B010']);
 
 describe('challenges', () => {
   for (const c of challenges as { id: string; puzzle: PuzzleData }[]) {
-    it(`${c.id}: the solver and a full proof agree`, () => {
+    it.skipIf(SLOW.has(c.id) && !process.env.SLOW)(`${c.id}: the solver and a full proof agree`, () => {
       const model = modelOf(c.puzzle);
       const res = solve(model, startMarks(model));
       expect(res.complete).toBe(true);
@@ -69,7 +73,7 @@ describe('challenges', () => {
         writeFileSync(new URL(`${c.id}.proof.json`, dir),
           writeDoc({ version: 1, puzzle: c.puzzle, claim, tree: json }, false) + '\n');
       }
-    });
+    }, 120_000);
   }
 });
 

@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', 'Challenges');
 const out = [];
-for (const dir of readdirSync(root).sort()) {
+// The app plays these two games; the other folders of Challenges/ hold games it does not show.
+for (const dir of ['Binairo', 'Sudoku']) {
   for (const file of readdirSync(join(root, dir)).sort()) {
     if (!file.endsWith('.lean')) continue;
     const src = readFileSync(join(root, dir, file), 'utf8');
